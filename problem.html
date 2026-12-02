@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The problem · CTW project</title>
+  <meta name="description" content="Forecasting a target with side signals: forecasts as distributions, log-loss as code length, timing and the evaluation protocol.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/widgets.css">
+  <script defer src="assets/mathjax-config.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+  <script defer src="assets/ctw-core.js"></script>
+  <script defer src="assets/tree-view.js"></script>
+  <script defer src="assets/widgets/proper.js"></script>
+  <script defer src="assets/site.js"></script>
+  <script defer src="https://bit2noisy-telemetry.sheng-yang-e9e.workers.dev/v.js" data-site="ctw"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="index.html">
+        <svg viewBox="0 0 32 32" aria-hidden="true" class="logo">
+          <path class="logo-line" d="M16 7 9.5 16.5M16 7l6.5 9.5M9.5 16.5 6 25.5M9.5 16.5l3.5 9"/>
+          <circle class="logo-node" cx="16" cy="7" r="3"/><circle class="logo-node" cx="9.5" cy="16.5" r="3"/>
+          <circle class="logo-leaf" cx="22.5" cy="16.5" r="3.4"/><circle class="logo-leaf" cx="6" cy="25.5" r="3.4"/>
+          <circle class="logo-leaf" cx="13" cy="25.5" r="3.4"/>
+        </svg>
+        <span>CTW project <small>forecasting with signals</small></span>
+      </a>
+      <nav class="nav" aria-label="Pages">
+        <a href="problem.html" aria-current="page">The problem</a>
+        <a href="ctw.html">CTW</a>
+        <a href="di.html">Directed information</a>
+        <a href="experts.html">Experts</a>
+        <a href="data.html">Data</a>
+      </nav>
+    </div>
+  </header>
+  <header class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">01 · The problem</p>
+      <h1>Forecasting with signals</h1>
+      <p class="lede">What we forecast, with what, and how a forecast is scored. The score is a code length, and that one fact
+        connects forecasting, compression and betting.</p>
+      <div class="meta"><span class="chip">starter guide, ch. 1 and 2</span><span class="chip">1 illustration · 4 exercises</span></div>
+    </div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol>
+        <li><a href="#setting">The setting</a></li>
+        <li><a href="#why-select">Why select signals</a></li>
+        <li><a href="#timing">What is known, and when</a></li>
+        <li><a href="#code-length">Log-loss is code length</a></li>
+        <li><a href="#proper">Entropy plus divergence</a></li>
+        <li><a href="#betting">The betting view</a></li>
+        <li><a href="#continuous">Continuous targets</a></li>
+        <li><a href="#protocol">The evaluation protocol</a></li>
+        <li><a href="#exercises">Exercises</a></li>
+      </ol>
+    </nav>
+
+    <main id="main" class="prose">
+      <h2 id="setting"><span class="n">1</span>The setting</h2>
+      <p>We observe a <strong>target</strong> series \(y_1, y_2, \dots\) and \(J\) side series, the <strong>signals</strong>
+        \(x_t^{(1)}, \dots, x_t^{(J)}\). At each time \(t\), before \(y_t\) is revealed, we announce a forecast of \(y_t\) that
+        uses everything known at that time. On this site a forecast is a full predictive distribution,</p>
+      <div class="math-display">\[ Q\big(y_t \mid y^{t-1}, x^{t}\big), \qquad y^{t-1} = (y_1, \dots, y_{t-1}),\quad x^t = (x_1, \dots, x_t), \]</div>
+      <p>where \(x_t\) gathers the values of all the signals at time \(t\). A distribution says more than a number: it also
+        says how sure the forecaster is, and a decision (a position in an asset, a bid in an auction) needs both.</p>
+      <p>The project's original setting is financial: choose a position \(g(x)\) in an asset with return \(Y\) so as to
+        maximize the mean gain \(\E[g(X)\,Y]\). The best rule depends on the conditional distribution of \(Y\) given \(X\).
+        Learning that distribution sequentially, without knowing anything about it in advance, is exactly what a universal
+        predictor from data compression does. The <a href="data.html">data</a> come from three applications: air pollution
+        in Beijing, day-ahead electricity prices, and the volatility of stock indices.</p>
+
+      <h2 id="why-select"><span class="n">2</span>Why select signals</h2>
+      <p>Why not give every signal to the forecaster? A context tree (next page) splits the data according to the quantized
+        values of the signals. With \(M\) quantization levels, depth \(D\) and \(J\) signals on top of the target's own past,
+        there are \(M^{D(J+1)}\) possible contexts. For \(M = 3\), \(D = 3\) and \(J = 5\), that is
+        \(3^{18} \approx 4 \times 10^8\), far more than the number of observations. Each context learns its own distribution,
+        so every useless signal scatters the data and adds noise.</p>
+      <p>We therefore choose a subset \(S\) of the signals, and the order in which the tree uses them, to make the cumulative
+        code length small:</p>
+      <div class="math-display">\[ L_n(S) = \sum_{t=1}^{n} -\log Q_S\big(y_t \mid y^{t-1}, x_S^{t}\big). \]</div>
+      <p>Four questions organize the project:</p>
+      <ol>
+        <li><strong>Which signals carry information about the target, and how much?</strong> (<a href="di.html">directed information</a>)</li>
+        <li><strong>How many to keep: when to stop?</strong> (<a href="di.html#threshold">the 5-bit threshold</a>)</li>
+        <li><strong>In what order should the tree use them?</strong> (<a href="ctw.html#order">CTW with signals</a>, <a href="di.html#greedy">greedy selection</a>)</li>
+        <li><strong>Does the choice hold on data that were not used to make it?</strong> (<a href="#protocol">the protocol</a>)</li>
+      </ol>
+      <p class="box sp"><span class="key">The code-length gain a signal brings to a universal forecaster estimates its directed
+        information to the target</span>, so the same computation both forecasts and selects.</p>
+
+      <h2 id="timing"><span class="n">3</span>What is known, and when</h2>
+      <p>Everything is <strong>causal</strong>: a forecast for time \(t\) may only use information that exists before \(y_t\)
+        is revealed. This is the most important practical point of the project. We index the signals so that
+        <span class="key">\(x_t\) is known when \(y_t\) is forecast</span>. Concretely:</p>
+      <ul>
+        <li><strong>PM2.5.</strong> The forecast for hour \(t\) uses the pollution and the weather observed up to hour
+          \(t-1\): the signal of hour \(t\) is the weather of hour \(t-1\).</li>
+        <li><strong>Electricity.</strong> The auction that sets the 24 hourly prices of day \(d\) takes place on day \(d-1\).
+          At that time the prices of day \(d-1\) are known, and so are the load and renewable forecasts <em>for day
+          \(d\)</em> published by the grid operator. The signal of day \(d\) therefore contains forecasts for day \(d\)
+          itself.</li>
+        <li><strong>Index volatility.</strong> The forecast for day \(t\) is made at the close of day \(t-1\), with that day's
+          closing prices and the level of the VIX at that close.</li>
+      </ul>
+      <div class="box caution">
+        <p class="box-title">The most common bug</p>
+        <p>A signal that is only observed at the same time as the target, used as if it were known before. It shows up as a
+          gain that is too good to be true. Every file on the <a href="data.html">Data</a> page follows the convention above,
+          so that row \(t\) holds what may be used to forecast \(y_t\).</p>
+      </div>
+
+      <h2 id="code-length"><span class="n">4</span>Log-loss is code length</h2>
+      <p>Let \(y^n\) take values in a finite alphabet of size \(M\). A prefix code gives each sequence a binary codeword of
+        length \(L(y^n)\), and Kraft's inequality says that such a code exists if and only if \(\sum_{y^n} 2^{-L(y^n)} \le 1\).
+        Any probability \(Q\) therefore defines a code with lengths \(\lceil -\log Q(y^n) \rceil\), and any code defines a
+        (sub-)probability \(2^{-L}\). Logarithms are in base 2, so lengths are in bits.</p>
+      <p>Arithmetic coding reaches \(-\log Q(y^n) + 2\) bits <em>sequentially</em>, using only the conditional probabilities
+        \(Q(y_t \mid y^{t-1})\). By the chain rule,</p>
+      <div class="math-display">\[ -\log Q(y^n) = \sum_{t=1}^{n} -\log Q(y_t \mid y^{t-1}) = \sum_{t=1}^{n} \ell_t , \]</div>
+      <p>so <span class="key">the code length of a sequence is the sum of the log-losses of the sequential forecasts</span>.
+        Up to two bits, forecasting and compressing are the same activity. With side information known causally to the encoder
+        and the decoder, the same holds with \(Q(y_t \mid y^{t-1}, x^t)\).</p>
+      <div class="box sp">
+        <p class="box-title">For an engineer</p>
+        <p>Arithmetic coding is an interval-subdivision modulator: each forecast splits the current interval in proportion to
+          the probabilities, and the transmitted number identifies the path. A good forecaster gives large sub-intervals to
+          the symbols that occur, hence few bits. The log-loss is not an arbitrary score: it is the rate of the code that the
+          forecaster induces.</p>
+      </div>
+
+      <h2 id="proper"><span class="n">5</span>Entropy plus divergence</h2>
+      <p>If the data follow \(P\) and we code with \(Q\), the mean length per symbol is</p>
+      <div class="math-display">\[ \E_P\big[-\log Q(Y)\big] = H(P) + \KL{P}{Q}, \qquad \KL{P}{Q} = \sum_y P(y)\log\frac{P(y)}{Q(y)} \ \ge 0, \]</div>
+      <p>with equality if and only if \(Q = P\). Two consequences matter for forecasting.</p>
+      <ul>
+        <li><strong>The log-loss is a strictly proper score.</strong> The forecast that minimizes the mean loss is the true
+          conditional distribution: a forecaster gains nothing by announcing anything other than what it believes.
+          Classification accuracy is not strictly proper: every forecast with the same most likely outcome gets the same
+          score, so it throws away most of what a forecast says.</li>
+        <li><strong>The excess over the ideal is a divergence</strong>, the <em>redundancy</em> of the code. All the
+          guarantees on the next pages bound this excess.</li>
+      </ul>
+      <div class="widget" data-widget="proper"></div>
+      <p class="widget-cap">Move the forecast \(q\) away from the truth \(p\): the mean code length rises by exactly
+        \(\KL{p}{q}\). Near \(q = 0\) or \(q = 1\) the cost explodes: announcing probability 0 for something that happens costs
+        infinitely many bits.</p>
+
+      <h2 id="betting"><span class="n">6</span>The betting view</h2>
+      <p>In a horse race where the bookmaker pays odds \(1/r(y)\), a gambler who bets the fraction \(Q(y)\) of their wealth on
+        each outcome multiplies it by \(Q(y_t)/r(y_t)\) at each race. After \(n\) races,</p>
+      <div class="math-display">\[ \log\frac{W_n}{W_0} = \sum_{t=1}^{n} \big[-\log r(y_t \mid \cdot)\big] - \sum_{t=1}^{n} \big[-\log Q(y_t \mid \cdot)\big], \]</div>
+      <p>so <strong>every bit of code length gained over the bookmaker doubles the gambler's wealth</strong>. This is the link
+        between compression and finance that motivates the project, and the reason why directed information has a portfolio
+        interpretation. For a real asset, with fees and without fair odds, the bits are a ceiling on what can be earned, not a
+        promise.</p>
+
+      <h2 id="continuous"><span class="n">7</span>Continuous targets</h2>
+      <p>For a real-valued target the forecaster is a density \(q(y)\). If \(y\) is quantized with a fine step \(\Delta\), the
+        bin that contains \(y\) has probability \(\approx q(y)\Delta\), hence the code length \(-\log q(y) - \log\Delta\).
+        Consequently:</p>
+      <ul>
+        <li>the density log-loss \(-\log q(y)\) is a code length up to a constant that depends only on the resolution;</li>
+        <li><strong>differences</strong> of losses between two forecasters do not depend on \(\Delta\): they are what we
+          compare and test;</li>
+        <li>the level of a density loss depends on the unit of \(y\): from €/MWh to €/kWh it moves by
+          \(\log_2 1000 \approx 10\) bits. Only compare losses in the same unit.</li>
+      </ul>
+      <p>If a model forecasts \(z = g(y)\), with \(g\) increasing and differentiable, the density it induces on \(y\) is
+        \(q_Y(y) = q_Z(g(y))\, g'(y)\), so</p>
+      <div class="math-display">\[ -\log q_Y(y) = -\log q_Z\big(g(y)\big) - \log g'(y). \]</div>
+      <p>Without the last term, the Jacobian, comparing a model on a log scale with a model on the original scale is
+        meaningless.</p>
+
+      <h2 id="protocol"><span class="n">8</span>The evaluation protocol</h2>
+      <p>Each dataset is split in time into a <strong>training</strong> period followed by a <strong>test</strong> period.
+        Everything that is chosen (quantization thresholds, signals, their order, parameters) is chosen on the training
+        period only; when a choice needs out-of-sample scores, the end of the training period serves as a
+        <strong>validation</strong> period. The test period is then <strong>scored once</strong>.</p>
+      <p>The models keep learning online during the test, as they would in production, but no choice is revised after seeing
+        it. This is Dawid's <em>prequential</em> principle: a forecaster is judged on its sequence of forecasts, each made
+        before the observation. To compare two forecasters on the same period, test the mean of their loss differences
+        \(\ell^{(A)}_t - \ell^{(B)}_t\) with a variance that is robust to autocorrelation (Diebold and Mariano; Newey and
+        West).</p>
+
+      <h2 id="exercises"><span class="n">9</span>Exercises</h2>
+      <ol class="exercises">
+        <li><p>Prove \(\E_P[-\log Q(Y)] = H(P) + \KL{P}{Q}\) and deduce that the log-loss is strictly proper. Is the quadratic
+          (Brier) score \(\sum_y (Q(y) - \mathbb 1\{y = Y\})^2\) proper? Is the accuracy of the most likely outcome?</p></li>
+        <li><p>A forecaster announces \(Q(y_t = 1) = 0.99\) every day for a fair coin. What does it pay per day on average,
+          compared with the honest forecast \(1/2\)? After how many days has it lost 100 bits on average?</p></li>
+        <li><p>A model forecasts \(z = \log y\) with a Gaussian density. Write its log-loss in the unit of \(y\), and check
+          on a simulated log-normal sample that the Jacobian term is what makes it comparable with a model of \(y\).</p></li>
+        <li><p>In the horse race of section 6, show that the expected growth rate of the wealth is maximized by betting
+          \(Q = P\), and that this maximum is \(\KL{P}{r}\) bits per race: positive as soon as the bookmaker's odds are
+          not the true probabilities.</p></li>
+      </ol>
+
+      <div class="box reading">
+        <p class="box-title">To read</p>
+        <ul>
+          <li>Cover and Thomas, <i>Elements of Information Theory</i>, ch. 2 (entropy, divergence), ch. 5 (prefix codes,
+            arithmetic coding) and ch. 6 (gambling).</li>
+          <li>Gneiting and Raftery, “Strictly proper scoring rules, prediction, and estimation”, <i>JASA</i> 102, 2007.</li>
+          <li>Dawid, “Statistical theory: the prequential approach”, <i>J. R. Stat. Soc. A</i> 147, 1984.</li>
+          <li>Diebold and Mariano, “Comparing predictive accuracy”, <i>J. Bus. Econ. Stat.</i> 13, 1995.</li>
+        </ul>
+      </div>
+
+      <nav class="pager" aria-label="Pages">
+        <a href="index.html"><span class="dir">← Home</span><span class="ttl">The project</span></a>
+        <a class="next" href="ctw.html"><span class="dir">Next →</span><span class="ttl">Context-tree weighting</span></a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>CTW project · Mention ICE · CentraleSupélec · 2026–2027</span>
+      <span>Supervisor: <a href="https://l2s.centralesupelec.fr/u/yang-sheng/">Sheng Yang</a>, L2S</span>
+      <span>Visits are counted anonymously, without cookies.</span>
+      <span>© 2026 Sheng Yang</span>
+    </div>
+  </footer>
+</body>
+</html>

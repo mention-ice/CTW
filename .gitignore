@@ -1,0 +1,7 @@
+# macOS and Python clutter
+.DS_Store
+__pycache__/
+
+# Written by the download scripts: not redistributed
+data/electricity/*.csv
+data/indices/*.csv

@@ -1,0 +1,97 @@
+/* CTW project website: the illustrations. Uses the colour tokens of style.css. */
+
+/* ---------------------------------------------------------------- context tree drawing */
+svg.tree { width: 100%; height: auto; display: block; overflow: visible; }
+.tree .tv-level { fill: var(--ink-3); font: 400 11px var(--mono); }
+.tree .tv-edge { stroke: var(--ink-2); stroke-linecap: round; }
+.tree .tv-edge.on { stroke: var(--amber); }
+.tree .tv-elabel { fill: var(--ink-3); font: 400 10px var(--mono); }
+.tree .tv-elabel.on { fill: var(--amber); font-weight: 600; }
+.tree .tv-base { fill: var(--surface); }
+.tree .tv-fill { fill: var(--green); }
+.tree .tv-ring { fill: none; stroke: var(--ink-3); stroke-width: 1.2; }
+.tree .tv-node.empty .tv-ring { stroke-dasharray: 2 2.5; opacity: 0.7; }
+.tree .tv-node.on .tv-ring { stroke: var(--amber); stroke-width: 2.4; }
+.tree .tv-true { fill: none; stroke: var(--blue); stroke-width: 1.6; stroke-dasharray: 3.5 2.5; }
+.tree .tv-count { fill: var(--ink-3); font: 400 9.5px var(--mono); stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+.tree .tv-elabel { stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+.hero .tree .tv-elabel { stroke: var(--hero-bg); }
+
+/* the same drawing on the dark hero */
+.hero .tree .tv-level, .hero .tree .tv-elabel { fill: var(--hero-ink-2); }
+.hero .tree .tv-edge { stroke: var(--hero-ink-2); }
+.hero .tree .tv-edge.on { stroke: var(--hero-gold); }
+.hero .tree .tv-elabel.on { fill: var(--hero-gold); }
+.hero .tree .tv-base { fill: var(--hero-bg); }
+.hero .tree .tv-fill { fill: var(--hero-gold); }
+.hero .tree .tv-ring { stroke: var(--hero-ink-2); }
+.hero .tree .tv-node.on .tv-ring { stroke: var(--hero-gold); }
+.hero .tree .tv-true { stroke: var(--hero-ink); opacity: 0.75; }
+.hero-pause {
+  font: 400 0.74rem/1 var(--mono); color: var(--hero-ink-2); background: none;
+  border: 1px solid var(--hero-line); border-radius: 999px; padding: 0.3rem 0.6rem; cursor: pointer; margin-left: auto;
+}
+.hero-pause:hover { color: var(--hero-ink); border-color: var(--hero-ink-2); }
+.hero-tape .tape-row span { border-radius: 2px; padding: 0 0.03em; }
+
+/* ---------------------------------------------------------------- CTW widget */
+.ct-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.ct-key { margin-top: 0.3rem; }
+.legend i.ct-k-fill { background: var(--green); }
+.legend i.ct-k-edge { background: var(--ink-2); height: 3px; }
+.legend i.ct-k-path { background: none; border: 2px solid var(--amber); border-radius: 50%; }
+.legend i.ct-k-true { background: none; border: 1.6px dashed var(--blue); border-radius: 50%; }
+.ct-side { border-top: 1px solid var(--rule); padding-top: 0.8rem; }
+.ct-side-title { font: 600 0.74rem/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0; }
+.ct-ctx { font: 400 0.82rem/1.5 var(--mono); color: var(--ink-2); margin: 0.3rem 0 0.5rem; }
+table.ct-mix { border-collapse: collapse; width: 100%; font: 400 0.8rem/1.3 var(--mono); }
+.ct-mix th sub { text-transform: none; }
+.ct-mix th { text-align: left; font-weight: 500; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); padding: 0.3rem 0.45rem; border-bottom: 1px solid var(--ink-3); white-space: nowrap; }
+.ct-mix td { padding: 0.32rem 0.45rem; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ct-mix td.ct-w { position: relative; min-width: 7rem; }
+.ct-mix .ct-bar { position: absolute; left: 0.45rem; top: 0.25rem; bottom: 0.25rem; max-width: calc(100% - 0.9rem); background: color-mix(in srgb, var(--green) 24%, transparent); border-radius: 2px; }
+.ct-mix .ct-wv { position: relative; padding-left: 0.3rem; }
+.ct-mix tr.ct-total td { border-bottom: 0; border-top: 1.5px solid var(--ink-2); font-weight: 600; color: var(--green); }
+.ct-out { margin: 0.5rem 0 0; font-size: 0.9rem; color: var(--ink-2); }
+.ct-out b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.ct-tape { margin-top: 0.8rem; }
+.ct-tape-lab { font: 400 0.74rem/1.4 var(--mono); color: var(--ink-3); }
+.ct-tape-empty { color: var(--ink-3); }
+.w-field input[type="text"] { width: min(100%, 24rem); }
+
+/* ---------------------------------------------------------------- charts in widgets */
+.two-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.chart-title { font: 500 0.76rem/1.4 var(--mono); color: var(--ink-2); margin: 0 0 0.25rem; }
+.ex-chart + .ex-chart { margin-top: 0.6rem; }
+.ex-chart + .legend { margin-bottom: 0.4rem; }
+.chart .excess { stroke: var(--red); stroke-width: 3; stroke-linecap: round; }
+.chart .dot.c-green { fill: var(--green); stroke: var(--surface); stroke-width: 2; }
+
+/* ---------------------------------------------------------------- greedy selection */
+.w-check { display: inline-flex; align-items: center; gap: 0.45rem; font: 400 0.8rem/1.3 var(--mono); color: var(--ink); min-height: 2.2rem; cursor: pointer; }
+.w-check input { width: 1.05rem; height: 1.05rem; accent-color: var(--green); margin: 0; }
+.gr-roles { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font: 400 0.76rem/1.5 var(--mono); color: var(--ink-3); margin-bottom: 0.6rem; }
+.gr-roles b { color: var(--ink); font-weight: 600; }
+.gr-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+.gr-step { min-width: 0; border: 1px solid var(--rule); border-radius: var(--radius); padding: 0.6rem 0.75rem 0.7rem; background: var(--bg); }
+.gr-head { margin: 0 0 0.4rem; font-size: 0.9rem; }
+table.gr-tbl { border-collapse: collapse; width: 100%; font: 400 0.8rem/1.3 var(--mono); }
+.gr-tbl th { text-align: left; font-weight: 500; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); padding: 0.28rem 0.45rem; border-bottom: 1px solid var(--ink-3); white-space: nowrap; }
+.gr-tbl td { padding: 0.28rem 0.45rem; border-bottom: 1px solid var(--rule); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gr-tbl td.num { text-align: right; }
+.gr-tbl th:not(:first-child) { text-align: right; }
+.gr-tbl td.pos { color: var(--green); }
+.gr-tbl td.neg { color: var(--ink-3); }
+.gr-tbl tr.pick td { background: var(--green-soft); font-weight: 600; }
+.gr-tbl tr.pick td:first-child { box-shadow: inset 3px 0 0 var(--green); }
+.gr-tbl tr.more td { color: var(--ink-3); font-style: italic; border-bottom: 0; }
+.gr-verdict { margin: 0.45rem 0 0; font-size: 0.88rem; color: var(--green); font-weight: 500; }
+.gr-verdict.stop { color: var(--amber); }
+
+@media (max-width: 640px) {
+  .two-charts { grid-template-columns: minmax(0, 1fr); }
+  .hero-pause { margin-left: 0; }
+  .gr-step { padding: 0.55rem 0.5rem 0.6rem; }
+  .gr-tbl th { white-space: normal; vertical-align: bottom; letter-spacing: 0.02em; }
+  .gr-tbl th, .gr-tbl td { padding: 0.28rem 0.3rem; }
+}

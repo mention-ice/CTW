@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Directed information · CTW project</title>
+  <meta name="description" content="Directed information: what a signal brings to a forecast, how CTW estimates it, the 5-bit threshold and greedy signal selection.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/widgets.css">
+  <script defer src="assets/mathjax-config.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+  <script defer src="assets/ctw-core.js"></script>
+  <script defer src="assets/tree-view.js"></script>
+  <script defer src="assets/widgets/di-estimate.js"></script>
+  <script defer src="assets/widgets/di-greedy.js"></script>
+  <script defer src="assets/site.js"></script>
+  <script defer src="https://bit2noisy-telemetry.sheng-yang-e9e.workers.dev/v.js" data-site="ctw"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="index.html">
+        <svg viewBox="0 0 32 32" aria-hidden="true" class="logo">
+          <path class="logo-line" d="M16 7 9.5 16.5M16 7l6.5 9.5M9.5 16.5 6 25.5M9.5 16.5l3.5 9"/>
+          <circle class="logo-node" cx="16" cy="7" r="3"/><circle class="logo-node" cx="9.5" cy="16.5" r="3"/>
+          <circle class="logo-leaf" cx="22.5" cy="16.5" r="3.4"/><circle class="logo-leaf" cx="6" cy="25.5" r="3.4"/>
+          <circle class="logo-leaf" cx="13" cy="25.5" r="3.4"/>
+        </svg>
+        <span>CTW project <small>forecasting with signals</small></span>
+      </a>
+      <nav class="nav" aria-label="Pages">
+        <a href="problem.html">The problem</a>
+        <a href="ctw.html">CTW</a>
+        <a href="di.html" aria-current="page">Directed information</a>
+        <a href="experts.html">Experts</a>
+        <a href="data.html">Data</a>
+      </nav>
+    </div>
+  </header>
+  <header class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">03 · Directed information</p>
+      <h1>What a signal brings</h1>
+      <p class="lede">Which signals help, by how much, and in what order should a context tree use them? Directed information
+        answers the first two questions with a quantity that has a coding meaning. Its universal estimator is the code-length
+        gain of a CTW, which answers the third.</p>
+      <div class="meta"><span class="chip">starter guide, ch. 4</span><span class="chip">2 illustrations · 5 exercises</span></div>
+    </div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol>
+        <li><a href="#definition">Definition</a></li>
+        <li><a href="#conditional">Given other signals</a></li>
+        <li><a href="#granger">Granger and transfer entropy</a></li>
+        <li><a href="#meaning">Three interpretations</a></li>
+        <li><a href="#estimate">Estimating it with CTW</a></li>
+        <li><a href="#threshold">When is a gain real?</a></li>
+        <li><a href="#greedy">Greedy selection</a></li>
+        <li><a href="#continuous">Continuous targets</a></li>
+        <li><a href="#pitfalls">Pitfalls</a></li>
+        <li><a href="#exercises">Exercises</a></li>
+      </ol>
+    </nav>
+
+    <main id="main" class="prose">
+      <h2 id="definition"><span class="n">1</span>Definition</h2>
+      <p>The mutual information \(I(X^n; Y^n)\) between two sequences is symmetric: it mixes the information that flows from
+        \(X\) to \(Y\) with the information that flows back. Massey (1990) defined the information that flows <em>from</em>
+        \(X\) <em>to</em> \(Y\), causally:</p>
+      <div class="math-display">\[ \DI{X^n}{Y^n} = \sum_{t=1}^{n} I\big(X^t;\, Y_t \,\big|\, Y^{t-1}\big). \]</div>
+      <p>Each term is what the signal's history up to \(t\) tells about the new value of the target, <em>beyond the target's
+        own past</em>. With causal conditioning, \(P(y^n \| x^n) = \prod_t P(y_t \mid y^{t-1}, x^t)\), it reads</p>
+      <div class="math-display">\[ \DI{X^n}{Y^n} = \E\left[ \log \frac{P(Y^n \| X^n)}{P(Y^n)} \right], \]</div>
+      <p>the expected log-ratio between the probability of the target when the signal is used causally and when it is not.
+        In bits: <span class="key">the mean number of bits the signal saves an ideal forecaster</span>. For stationary processes
+        we report the rate \(\lim_n \frac1n \DI{X^n}{Y^n}\), in bits per step.</p>
+      <p><strong>Timing.</strong> In the definition, \(X_t\) may inform \(Y_t\). With the convention of this site
+        (<a href="problem.html#timing">\(x_t\) is known when \(y_t\) is forecast</a>), this is the right quantity for
+        forecasting. If \(X_t\) were only observed at the same time as \(Y_t\), the relevant quantity would be the delayed
+        version \(\sum_t I(X^{t-1}; Y_t \mid Y^{t-1})\).</p>
+      <div class="box sp">
+        <p class="box-title">For an engineer</p>
+        <p>In a channel with feedback, the input \(X_t\) may depend on past outputs, and \(I(X^n; Y^n)\) overstates what is
+          transmitted. Massey introduced directed information precisely to count only what flows forward. Here the
+          “channel” is the economy or the atmosphere, the signal is its input and the target its output.</p>
+      </div>
+
+      <h2 id="conditional"><span class="n">2</span>Given other signals</h2>
+      <p>What \(X\) brings when another signal \(Z\) is already used is the causally conditioned directed information,</p>
+      <div class="math-display">\[ \DIc{X^n}{Y^n}{Z^n} = \sum_{t=1}^{n} I\big(X^t;\, Y_t \,\big|\, Y^{t-1}, Z^t\big). \]</div>
+      <p>By the chain rule of mutual information, term by term,</p>
+      <div class="math-display">\[ \DI{(X, Z)^n}{Y^n} = \DI{Z^n}{Y^n} + \DIc{X^n}{Y^n}{Z^n}, \]</div>
+      <p>so the information of a set of signals is the sum of the conditional gains of its members, added one at a time. This
+        identity is the basis of <a href="#greedy">greedy selection</a>.</p>
+
+      <h2 id="granger"><span class="n">3</span>Granger and transfer entropy</h2>
+      <p>Granger's notion (1969) is predictive: \(X\) “causes” \(Y\) if the past of \(X\) improves the forecast of \(Y\) beyond
+        \(Y\)'s own past. For stationary Gaussian processes, a conditional mutual information is half the log of a ratio of
+        conditional variances, so the directed information rate is</p>
+      <div class="math-display">\[ \tfrac12 \log \frac{\sigma^2_{Y \mid Y^-}}{\sigma^2_{Y \mid Y^-, X}}, \]</div>
+      <p>Granger's measure on a log scale. Directed information is its model-free generalization: it sees any change of the
+        conditional distribution, of its spread and its tails as well as of its mean. Transfer entropy (Schreiber, 2000) is the
+        same conditional mutual information with finite histories. Like Granger causality, directed information measures
+        <strong>predictability</strong>, not causation in the sense of an intervention.</p>
+
+      <h2 id="meaning"><span class="n">4</span>Three interpretations</h2>
+      <ol>
+        <li><strong>Compression.</strong> \(\DI{X^n}{Y^n}\) is the mean number of bits saved when coding \(Y^n\) with \(X\)
+          as causal side information.</li>
+        <li><strong>Gambling and portfolios.</strong> In a horse race on \(Y_t\) with causal side information \(X^t\), the gain
+          in the optimal growth rate of wealth equals the directed information rate (Permuter, Kim and Weissman, 2011). Bits
+          per day are doublings of wealth per day for an ideal gambler at fair odds; for a real asset, a ceiling.</li>
+        <li><strong>Hypothesis testing.</strong> Directed information is the expected log-likelihood ratio between “\(Y\) uses
+          \(X\)” and “\(Y\) does not”, that is, the error exponent of the corresponding test.</li>
+      </ol>
+
+      <h2 id="estimate"><span class="n">5</span>Estimating it with CTW</h2>
+      <p>Jiao, Permuter, Zhao, Kim and Weissman (2013) replace the unknown distributions by universal sequential forecasters.
+        With \(Q(y^n)\) a universal forecaster of the target alone and \(Q(y^n \| x^n)\) one that also uses the signal,</p>
+      <div class="math-display">\[ \hat I_1 = \frac1n \Big[ -\log Q(y^n) + \log Q(y^n \| x^n) \Big] = \frac1n \sum_{t=1}^{n} \Big[ \underbrace{-\log Q(y_t \mid y^{t-1})}_{\ell^{(0)}_t} - \underbrace{\big(-\log Q(y_t \mid y^{t-1}, x^t)\big)}_{\ell^{(1)}_t} \Big]. \]</div>
+      <p><span class="key">This is the code-length gain the signal brings</span>: the mean drop in the forecaster's log-loss.
+        With CTW as \(Q\), the tool that forecasts and the tool that ranks the signals are one and the same. Jiao et al. show
+        that \(\hat I_1\) converges to the directed information rate for jointly stationary ergodic processes on finite
+        alphabets, at rate \(O(n^{-1/2}\log n)\) with CTW on finite-memory sources. Both CTWs run prequentially, so every
+        term is out of sample: each forecast is made before the target is seen.</p>
+      <div class="widget" data-widget="di-estimate"></div>
+      <p class="widget-cap"><b>Things to try.</b> Both sources have the same directed information, \(1 - h(p)\), 0.5 bit for
+        \(p = 0.11\). Switch to the second source and choose the context “x[t] only”: there, \(x_t\) alone says nothing about
+        \(y_t\), and the estimate goes to zero. The information appears only when the target's past is in the context: this is
+        the difference between directed information and the mutual information \(I(X_t; Y_t)\). Then set \(p = 0.5\): the
+        signal is useless, and its gain never reaches the threshold.</p>
+
+      <h2 id="threshold"><span class="n">6</span>When is a gain real?</h2>
+      <p>Both forecasters are Bayesian mixtures, so \(n \hat I_1 = \log \frac{Q(y^n \| x^n)}{Q(y^n)}\) is the base-2 logarithm
+        of the <strong>Bayes factor</strong> of the model class with the signal against the class without it. A threshold of
+        <strong>5 bits</strong> is a Bayes factor of 32, “strong evidence” on the usual scale (Kass and Raftery, 1995).</p>
+      <p>There is also a frequentist reading. If the data came from the smaller mixture \(Q(y^n)\) itself, the ratio
+        \(Q(y^n \| x^n) / Q(y^n)\) would be a nonnegative martingale with mean one, and Ville's inequality would give</p>
+      <div class="math-display">\[ \Pr\Big( \sup_n\ n\hat I_1 \ge 5 \text{ bits} \Big) \le 2^{-5} \approx 3\,\%. \]</div>
+      <p>In practice the null hypothesis is a class of models rather than one mixture, so this is a benchmark, not an exact
+        level. A second check is a paired test on the differences \(\ell^{(0)}_t - \ell^{(1)}_t\), with a variance robust to
+        autocorrelation (Diebold and Mariano; Newey and West).</p>
+
+      <h2 id="greedy"><span class="n">7</span>Greedy selection</h2>
+      <p>The chain rule suggests building the context one signal at a time, each time adding the signal with the largest
+        <em>conditional</em> gain given those already chosen (the idea behind directed information graphs, Quinn, Kiyavash and
+        Coleman, 2015).</p>
+      <div class="algo">
+        <p class="algo-head">Algorithm 2 · Greedy selection by conditional code-length gain</p>
+        <ol>
+          <li><span class="kw">input:</span> candidate signals \(\mathcal C\) (quantized), the training period, a threshold STOP (5 bits) and a maximum depth</li>
+          <li>design \(\gets ()\); \(\ell^{\text{prev}} \gets\) the losses of the CTW with an empty context</li>
+          <li><span class="kw">repeat</span> until the maximum depth:</li>
+          <li class="in"><span class="kw">for each</span> \(c \in \mathcal C \setminus\) design: run the CTW with context design \(+ (c)\), and \(G_c \gets \sum_{t} \big(\ell^{\text{prev}}_t - \ell^{(c)}_t\big)\) over the training period</li>
+          <li class="in">\(c^\star \gets \argmax_c G_c\)</li>
+          <li class="in"><span class="kw">if</span> \(G_{c^\star} &lt;\) STOP: <span class="kw">stop</span></li>
+          <li class="in">design \(\gets\) design \(+ (c^\star)\); \(\ell^{\text{prev}} \gets \ell^{(c^\star)}\)</li>
+          <li><span class="kw">return</span> design, in order: the strongest signal at the root</li>
+        </ol>
+      </div>
+      <p>The result is both a selection and an <strong>order</strong>, which is what the <a href="ctw.html#order">CTW page</a>
+        asks for. Each step costs one CTW pass per remaining candidate. Three remarks:</p>
+      <ul>
+        <li><strong>Redundancy is accounted for.</strong> A signal whose information is already carried by a chosen signal has
+          a conditional gain close to zero, even if its gain alone is large.</li>
+        <li><strong>Synergy is not.</strong> If \(Y = X_1 \oplus X_2\) with two independent fair bits, then
+          \(I(X_1; Y) = I(X_2; Y) = 0\) but \(I(X_1, X_2; Y) = 1\) bit: greedy selection stops at the first step. The remedy
+          used in the project is to also try <em>pairs</em>: each step tries every remaining signal and every pair, and makes the
+          move with the largest gain minus 5 bits per added signal. A pair beats a single only if its second signal adds more
+          than 5 bits, so pairs never change what singles would choose in two steps: they only find signals that are useless
+          alone. Letting each node choose its signal is another remedy.</li>
+        <li><strong>The data are used twice</strong>, to choose and then to fit. The test period must take no part in the
+          selection, and the final design's gain on the training data is optimistic.</li>
+      </ul>
+      <div class="widget" data-widget="di-greedy"></div>
+      <p class="widget-cap">Six candidates with known roles. At the first step \(x_2\) has a large gain, because it is a noisy
+        copy of \(x_1\); once \(x_1\) is chosen its gain collapses. Without pairs, the selection stops at \(x_1 \to x_3\) and
+        misses \(x_4\) and \(x_5\), which only matter through \(x_4 \oplus x_5\). The last column is the exact gain computed from
+        the generating law: the CTW gain is below it by the model and parameter costs, and the difference shrinks, relative to
+        \(n\), as \(n\) grows.</p>
+
+      <h2 id="continuous"><span class="n">8</span>Continuous targets</h2>
+      <p>Quantizing a real-valued target loses information, so a discrete estimate is a lower bound (data processing). Bayesian
+        context trees replace the KT leaves by Bayesian Gaussian models, and \(\hat I_1\) applies unchanged with densities:
+        the differential entropies cancel in the difference. But a parametric leaf introduces a bias.</p>
+      <div class="stmt">
+        <p class="stmt-head"><span class="kind">Proposition</span><span class="name">Misspecification bias (heuristic)</span></p>
+        <p>Let \(Q_0\) and \(Q_1\) be Bayesian mixtures over parametric classes \(\mathcal M_0\) (target only) and
+          \(\mathcal M_1\) (with the signal), and \(D_i\) the divergence rate between the truth and the best element of
+          \(\mathcal M_i\). Under stationarity, ergodicity and regularity assumptions,</p>
+        <div class="math-display">\[ \hat I_1 \ \longrightarrow\ \bar I(X \to Y) + D_0 - D_1 . \]</div>
+      </div>
+      <p>The estimate is consistent when both classes contain the truth, and biased otherwise. Example
+        (<a href="data.html#synthetic">gauss-scale.csv</a>): \(X_t\) fair bits known before \(Y_t\), and \(Y_t\) Gaussian with
+        mean 0 and standard deviation 1 or 2 depending on \(X_t\). The true rate is 0.134 bit. The model with the signal is
+        well specified, \(D_1 = 0\), but the model without it is a single Gaussian, whereas the true marginal is a scale
+        mixture: \(D_0 = \frac12\log(2\pi e \cdot 2.5) - h(Y) = 0.027\) bit, and the Gaussian-leaf estimate tends to
+        \(0.134 + 0.027\). Discrete estimates, on the other hand, stay below the true value, closer when the quantization is
+        finer.</p>
+
+      <h2 id="pitfalls"><span class="n">9</span>Pitfalls</h2>
+      <ol>
+        <li><strong>How the context is built changes the answer.</strong> With a joint alphabet a weak signal looks worthless;
+          with a fixed order a deep signal is ignored (<a href="ctw.html#order">CTW page</a>).</li>
+        <li><strong>Timing.</strong> Use \(x_t\) only if it is truly known before \(y_t\). Markets with overlapping trading
+          hours need care: a strong flow from one market to another may only reflect their closing times.</li>
+        <li><strong>Predictive, not causal.</strong> A common factor creates directed information between two series.
+          Conditioning on known factors reduces the problem without removing it.</li>
+        <li><strong>Quantization and drift.</strong> Set the quantization thresholds on the training data only, and expect
+          effects to change over time.</li>
+        <li><strong>Synergy.</strong> Single-signal greedy selection misses signals that are informative only together.</li>
+      </ol>
+
+      <h2 id="exercises"><span class="n">10</span>Exercises</h2>
+      <ol class="exercises">
+        <li><p>Let \(X_1, X_2\) be independent fair bits and \(Y = X_1 \oplus X_2\). Compute every quantity used by Algorithm 2
+          and show that it selects nothing. What does the version with pairs do? And the CTW in which each node chooses its
+          signal?</p></li>
+        <li><p>For stationary Gaussian processes, show that the directed information rate is
+          \(\frac12\log\big(\sigma^2_{Y \mid Y^-} / \sigma^2_{Y \mid Y^-, X}\big)\). Check it on
+          <a href="data.html#synthetic">gauss-var.csv</a>, whose true rate is 0.5 bit.</p></li>
+        <li><p>Compute the divergence between the scale mixture \(\frac12\Normal(0, 1) + \frac12\Normal(0, 4)\) and
+          \(\Normal(0, 2.5)\), and recover the bias of 0.027 bit of section 8.</p></li>
+        <li><p>With your own CTW, estimate the directed information on bsc.csv and xor-memory.csv, plot \(\hat I_1\) against
+          \(n\), and compare with truth.json. Reproduce the synthetic example of Jiao et al. (2013).</p></li>
+        <li><p>Run greedy selection on selection.csv with and without pairs, on the first half of the file, and check the
+          selected design's gain on the second half. Compare with the exact values in truth.json.</p></li>
+      </ol>
+
+      <div class="box reading">
+        <p class="box-title">To read</p>
+        <ul>
+          <li>Massey, “Causality, feedback and directed information”, <i>Proc. ISITA</i>, 1990: the definition, in four pages.</li>
+          <li>Jiao, Permuter, Zhao, Kim and Weissman, “Universal estimation of directed information”, <i>IEEE Trans. Inf.
+            Theory</i> 59(10), 2013: the estimators \(\hat I_1\) to \(\hat I_4\) with CTW, their consistency and rates.</li>
+          <li>Further: Kramer, <i>Directed information for channels with feedback</i>, PhD thesis, ETH Zurich, 1998; Permuter,
+            Kim and Weissman, “Interpretations of directed information in portfolio theory, data compression, and hypothesis
+            testing”, <i>IEEE Trans. Inf. Theory</i> 57(6), 2011; Kontoyiannis and Skoularidou, “Estimating the directed
+            information and testing for causality”, <i>IEEE Trans. Inf. Theory</i> 62(11), 2016; Quinn, Kiyavash and Coleman,
+            “Directed information graphs”, <i>IEEE Trans. Inf. Theory</i> 61(12), 2015.</li>
+        </ul>
+      </div>
+
+      <nav class="pager" aria-label="Pages">
+        <a href="ctw.html"><span class="dir">← Previous</span><span class="ttl">Context-tree weighting</span></a>
+        <a class="next" href="experts.html"><span class="dir">Next →</span><span class="ttl">Mixtures of experts</span></a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>CTW project · Mention ICE · CentraleSupélec · 2026–2027</span>
+      <span>Supervisor: <a href="https://l2s.centralesupelec.fr/u/yang-sheng/">Sheng Yang</a>, L2S</span>
+      <span>Visits are counted anonymously, without cookies.</span>
+      <span>© 2026 Sheng Yang</span>
+    </div>
+  </footer>
+</body>
+</html>

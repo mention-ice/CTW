@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mixtures of experts · CTW project</title>
+  <meta name="description" content="Combining forecasters: Bayesian mixtures, exponential weights, fixed share for a changing best expert, and CTW as a mixture of experts.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/widgets.css">
+  <script defer src="assets/mathjax-config.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+  <script defer src="assets/ctw-core.js"></script>
+  <script defer src="assets/tree-view.js"></script>
+  <script defer src="assets/widgets/experts.js"></script>
+  <script defer src="assets/site.js"></script>
+  <script defer src="https://bit2noisy-telemetry.sheng-yang-e9e.workers.dev/v.js" data-site="ctw"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="index.html">
+        <svg viewBox="0 0 32 32" aria-hidden="true" class="logo">
+          <path class="logo-line" d="M16 7 9.5 16.5M16 7l6.5 9.5M9.5 16.5 6 25.5M9.5 16.5l3.5 9"/>
+          <circle class="logo-node" cx="16" cy="7" r="3"/><circle class="logo-node" cx="9.5" cy="16.5" r="3"/>
+          <circle class="logo-leaf" cx="22.5" cy="16.5" r="3.4"/><circle class="logo-leaf" cx="6" cy="25.5" r="3.4"/>
+          <circle class="logo-leaf" cx="13" cy="25.5" r="3.4"/>
+        </svg>
+        <span>CTW project <small>forecasting with signals</small></span>
+      </a>
+      <nav class="nav" aria-label="Pages">
+        <a href="problem.html">The problem</a>
+        <a href="ctw.html">CTW</a>
+        <a href="di.html">Directed information</a>
+        <a href="experts.html" aria-current="page">Experts</a>
+        <a href="data.html">Data</a>
+      </nav>
+    </div>
+  </header>
+  <header class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">04 · Mixtures of experts</p>
+      <h1>Combining forecasters</h1>
+      <p class="lede">When several forecasters are available, weight each one by how well it has predicted so far. The Bayesian
+        mixture does this with a guarantee that holds for every sequence, fixed share keeps it alert when the best forecaster
+        changes, and CTW itself is such a mixture.</p>
+      <div class="meta"><span class="chip">starter guide, sec. 2.4</span><span class="chip">1 illustration · 5 exercises</span></div>
+    </div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol>
+        <li><a href="#setting">Experts and regret</a></li>
+        <li><a href="#bayes">The Bayesian mixture</a></li>
+        <li><a href="#exp-weights">Exponential weights</a></li>
+        <li><a href="#fixed-share">When the best expert changes</a></li>
+        <li><a href="#tracking">Tracking, live</a></li>
+        <li><a href="#ctw-experts">CTW as a mixture of experts</a></li>
+        <li><a href="#project">In the project</a></li>
+        <li><a href="#exercises">Exercises</a></li>
+      </ol>
+    </nav>
+
+    <main id="main" class="prose">
+      <h2 id="setting"><span class="n">1</span>Experts and regret</h2>
+      <p>Suppose \(K\) forecasters, the <strong>experts</strong>, each announce a distribution \(Q_k(y_t \mid \text{past})\)
+        before \(y_t\) is revealed: CTWs built on different signals, a regression, a forecaster that knows the season. We want
+        one forecast \(Q(y_t \mid \text{past})\) that is nearly as good as the best expert, without knowing in advance which
+        one that is. With \(L_n(Q) = \sum_{t \le n} -\log Q(y_t \mid \text{past})\) the cumulative code length, the
+        <strong>regret</strong> is</p>
+      <div class="math-display">\[ R_n = L_n(Q) - \min_{k} L_n(Q_k). \]</div>
+      <p>The goal is a regret that grows slowly, or not at all, <em>whatever the data</em>.</p>
+
+      <h2 id="bayes"><span class="n">2</span>The Bayesian mixture</h2>
+      <p>Give the experts prior weights \(\pi_k\) and mix them: \(Q_{\text{mix}}(y^n) = \sum_k \pi_k Q_k(y^n)\) is still a
+        probability and, since a sum of positive terms exceeds each of them,</p>
+      <div class="math-display">\[ -\log Q_{\text{mix}}(y^n) \ \le\ \min_k \Big\{ -\log Q_k(y^n) + \log\frac{1}{\pi_k} \Big\} \qquad \text{for every sequence } y^n. \]</div>
+      <p>This one-line inequality is the engine of the whole project. <span class="key">The mixture is never worse than the best
+        expert by more than the code length \(\log(1/\pi_k)\) of its name</span>, and it does not assume that any expert is
+        right. With a uniform prior, the regret is at most \(\log_2 K\) bits, for any \(n\). Sequentially, the mixture's
+        forecast is</p>
+      <div class="math-display">\[ Q_{\text{mix}}(y_t \mid y^{t-1}) = \sum_k \pi_k(t-1)\, Q_k(y_t \mid y^{t-1}), \qquad \pi_k(t-1) = \frac{\pi_k\, Q_k(y^{t-1})}{\sum_j \pi_j\, Q_j(y^{t-1})}, \]</div>
+      <p>an average of the experts' forecasts weighted by their posterior probabilities.</p>
+      <div class="box sp">
+        <p class="box-title">For an engineer</p>
+        <p>A Bayesian mixture is a soft-decision bank of matched filters: each model runs in parallel, its cumulative likelihood
+          is its filter output, and the forecast is the posterior-weighted combination rather than the output of the single best
+          filter. In control, this is the multiple-model adaptive estimator.</p>
+      </div>
+
+      <h2 id="exp-weights"><span class="n">3</span>Exponential weights</h2>
+      <p>Written with losses, the posterior weight of expert \(k\) is proportional to \(\pi_k\, 2^{-L_{t-1}(Q_k)}\): the weights
+        decay exponentially with the cumulative code length. In the vocabulary of prediction with expert advice, this is the
+        <strong>exponentially weighted average forecaster</strong>,</p>
+      <div class="math-display">\[ w_k(t) \propto \pi_k \exp\!\big(-\eta\, L_{t-1}(Q_k)\big), \]</div>
+      <p>with learning rate \(\eta = 1\) on the natural log-loss (or \(\eta = \ln 2\) on losses in bits). For other losses (the
+        squared error of a point forecast, say) the same forecaster works with a tuned \(\eta\): its regret is at most
+        \(\log K / \eta\) for losses that are exp-concave at rate \(\eta\), and of order \(\sqrt{n \log K}\) for bounded convex
+        losses. The log-loss is the friendliest case: \(\eta = 1\) is exactly Bayes, and the regret does not grow with \(n\).</p>
+
+      <h2 id="fixed-share"><span class="n">4</span>When the best expert changes</h2>
+      <p>The Bayesian mixture competes with the best <em>single</em> expert over the whole sequence. When the useful signal
+        changes over time, that target is weak, and the mixture is slow: after spending a long time on one expert, its
+        posterior weight is overwhelming, and it takes about as long again for the evidence to turn. The
+        <strong>fixed share</strong> forecaster of Herbster and Warmuth (1998) fixes this with one line: after each Bayesian
+        update, give every expert a share \(\alpha/K\) of the weight,</p>
+      <div class="math-display">\[ w_k \gets (1 - \alpha)\, w_k + \frac{\alpha}{K}. \]</div>
+      <p>No expert can fall below \(\alpha/K\), so any of them can take over quickly. Fixed share is itself a Bayesian mixture:
+        over <em>sequences</em> of experts, with the prior of a Markov chain that stays on the same expert with probability
+        \(1 - \alpha + \alpha/K\) and jumps to each other expert with probability \(\alpha/K\). The mixture bound then
+        gives, for every sequence of experts with \(m\) switches,</p>
+      <div class="math-display">\[ L_n(\text{fixed share}) \ \le\ L_n(\text{sequence}) + \log K + m \log\frac{K}{\alpha} + (n - 1 - m) \log\frac{1}{1 - \alpha + \alpha/K}. \]</div>
+      <p>With \(\alpha \approx m/n\) the cost is about \(\log K + m\log(Kn/m) + m\log e\) bits: some fifteen bits per
+        switch in the illustration below, instead of a delay as long as the regimes themselves.</p>
+
+      <h2 id="tracking"><span class="n">5</span>Tracking, live</h2>
+      <p>Four experts, one per signal: expert \(k\) says that \(y_t\) equals \(x^{(k)}_t\) with probability 0.85. The target
+        copies \(x^{(1)}\), then \(x^{(2)}\), then \(x^{(3)}\), then \(x^{(1)}\) again, through a binary symmetric channel with
+        crossover 0.15 (the dataset <a href="data.html#synthetic">switching.csv</a> is built the same way). The oracle follows
+        the right expert at every step.</p>
+      <div class="widget" data-widget="experts"></div>
+      <p class="widget-cap"><b>Things to try.</b> The Bayesian mixture stays with \(x^{(1)}\): during the first regime its
+        expert gains about 0.88 bit per step on each of the others, and \(x^{(2)}\), then \(x^{(3)}\), only make up that
+        lead by the end of their own regimes. It does as well as the best single expert, as promised, and loses thousands of
+        bits to the oracle. Fixed share switches within a few dozen steps and stays below its bound. Move \(\alpha\): too
+        small and it switches late; too large and it pays \(\log\frac{1}{1-\alpha}\) at every step, which shows as a steady
+        slope.</p>
+
+      <h2 id="ctw-experts"><span class="n">6</span>CTW as a mixture of experts</h2>
+      <p>The CTW page and this one describe the same idea at two scales.</p>
+      <ul>
+        <li><strong>Over whole sequences.</strong> Each tree model \(\mathcal T\), with KT forecasters in its leaves, is an
+          expert. CTW is the Bayesian mixture over all of them, at least \(2^{2^{D-1}}\) experts, computed exactly in time
+          linear in \(n\). The prior \(2^{-\Gamma_D(\mathcal T)}\) plays the role of \(\pi_k\), and the mixture bound gives the
+          model cost of the <a href="ctw.html#bound">redundancy theorem</a>.</li>
+        <li><strong>For one forecast.</strong> The <a href="ctw.html#depth-mixture">mixture over depths</a>,
+          \(Q = \sum_d w_d\, P_{\KT}(\cdot \mid s_d)\), combines \(D+1\) simple experts, the KT forecasters of the nodes on the
+          path of the current context, with weights that depend on the context. This is a <em>gated</em> mixture of experts,
+          in the sense of Jacobs, Jordan, Nowlan and Hinton (1991), except that the gate is not trained by gradient descent: it
+          is the exact posterior.</li>
+        <li><strong>With a choice of signal at each node.</strong> The posterior probability of splitting on each signal is a
+          gate over the signals, which says which signal the model attends to in that context.</li>
+      </ul>
+
+      <h2 id="project"><span class="n">7</span>In the project</h2>
+      <ul>
+        <li><strong>Combining CTWs built on different signals</strong>, or a CTW with a regression on a continuous target: the
+          mixture is never much worse than the best of them, and often better than each.</li>
+        <li><strong>Forgetting.</strong> A fixed-share mixture of CTWs started at different times is a principled way to
+          forget old data (<a href="ctw.html#forgetting">CTW page</a>).</li>
+        <li><strong>Hard to beat.</strong> In forecasting, an equal-weight average of a few good forecasters is often hard to
+          beat by estimated weights (the “forecast combination puzzle”). The mixture's guarantee is a good reason to try it
+          anyway, and the log-loss tells honestly whether it helped.</li>
+      </ul>
+
+      <h2 id="exercises"><span class="n">8</span>Exercises</h2>
+      <ol class="exercises">
+        <li><p>Prove the mixture bound of section 2, and deduce that the regret of the Bayesian mixture with a uniform prior is
+          at most \(\log_2 K\) bits for every sequence.</p></li>
+        <li><p>Show that exponential weights with \(\eta = 1\) on the natural log-loss give exactly the posterior weights of the
+          Bayesian mixture, and that the mixture's forecast is then the Bayesian predictive.</p></li>
+        <li><p>Show that fixed share is the Bayesian mixture over sequences of experts with the Markov prior of section 4.
+          Derive its bound, and the value of \(\alpha\) that minimizes it for given \(n\), \(m\) and \(K\).</p></li>
+        <li><p>In the illustration, an expert that follows the right signal gains on average 0.876 bit per step on an expert that
+          follows another signal. Explain this number, and predict how long the Bayesian mixture takes to move from
+          \(x^{(1)}\) to \(x^{(2)}\) after the first change. Check it with the three regime lengths.</p></li>
+        <li><p>On <a href="data.html#synthetic">switching.csv</a>, build the four experts with your own KT forecasters (each
+          learns online how often \(y_t = x^{(k)}_t\), instead of knowing 0.85), and compare the Bayesian mixture, fixed share
+          and a CTW whose context is the four signals.</p></li>
+      </ol>
+
+      <div class="box reading">
+        <p class="box-title">To read</p>
+        <ul>
+          <li>Cesa-Bianchi and Lugosi, <i>Prediction, Learning, and Games</i>, Cambridge University Press, 2006, ch. 2:
+            exponential weights, regret, the link with the Bayesian mixture.</li>
+          <li>Herbster and Warmuth, “Tracking the best expert”, <i>Machine Learning</i> 32(2), 1998: fixed share.</li>
+          <li>Further: Vovk, “Aggregating strategies”, <i>Proc. COLT</i>, 1990; Littlestone and Warmuth, “The weighted majority
+            algorithm”, <i>Information and Computation</i> 108(2), 1994; Jacobs, Jordan, Nowlan and Hinton, “Adaptive mixtures
+            of local experts”, <i>Neural Computation</i> 3(1), 1991; Bates and Granger, “The combination of forecasts”,
+            <i>Operational Research Quarterly</i> 20(4), 1969; Veness, Ng, Hutter and Bowling, “Context tree switching”,
+            <i>Proc. DCC</i>, 2012.</li>
+        </ul>
+      </div>
+
+      <nav class="pager" aria-label="Pages">
+        <a href="di.html"><span class="dir">← Previous</span><span class="ttl">Directed information</span></a>
+        <a class="next" href="data.html"><span class="dir">Next →</span><span class="ttl">Data</span></a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>CTW project · Mention ICE · CentraleSupélec · 2026–2027</span>
+      <span>Supervisor: <a href="https://l2s.centralesupelec.fr/u/yang-sheng/">Sheng Yang</a>, L2S</span>
+      <span>Visits are counted anonymously, without cookies.</span>
+      <span>© 2026 Sheng Yang</span>
+    </div>
+  </footer>
+</body>
+</html>

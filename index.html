@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CTW project · Forecasting with signals</title>
+  <meta name="description" content="A CentraleSupélec student project: forecasting with signals, context-tree weighting, directed information and mixtures of experts, with interactive illustrations and datasets.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/widgets.css">
+  <script defer src="assets/mathjax-config.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+  <script defer src="assets/ctw-core.js"></script>
+  <script defer src="assets/tree-view.js"></script>
+  <script defer src="assets/widgets/hero.js"></script>
+  <script defer src="assets/site.js"></script>
+  <script defer src="https://bit2noisy-telemetry.sheng-yang-e9e.workers.dev/v.js" data-site="ctw"></script>
+</head>
+<body class="home">
+  <a class="skip" href="#main">Skip to the content</a>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="index.html">
+        <svg viewBox="0 0 32 32" aria-hidden="true" class="logo">
+          <path class="logo-line" d="M16 7 9.5 16.5M16 7l6.5 9.5M9.5 16.5 6 25.5M9.5 16.5l3.5 9"/>
+          <circle class="logo-node" cx="16" cy="7" r="3"/><circle class="logo-node" cx="9.5" cy="16.5" r="3"/>
+          <circle class="logo-leaf" cx="22.5" cy="16.5" r="3.4"/><circle class="logo-leaf" cx="6" cy="25.5" r="3.4"/>
+          <circle class="logo-leaf" cx="13" cy="25.5" r="3.4"/>
+        </svg>
+        <span>CTW project <small>forecasting with signals</small></span>
+      </a>
+      <nav class="nav" aria-label="Pages">
+        <a href="problem.html">The problem</a>
+        <a href="ctw.html">CTW</a>
+        <a href="di.html">Directed information</a>
+        <a href="experts.html">Experts</a>
+        <a href="data.html">Data</a>
+      </nav>
+    </div>
+  </header>
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div>
+        <p class="eyebrow">CentraleSupélec · Mention ICE · student project</p>
+        <h1>Forecasting with signals, <em>bit by bit</em></h1>
+        <p class="lede">A forecaster is a code, and its log-loss is a code length. The bits a signal saves the forecaster measure
+          what the signal knows about the future of the target: its directed information. Context-tree weighting does both jobs in
+          a single pass.</p>
+        <div class="hero-actions">
+          <a class="btn-hero primary" href="problem.html">Start with the problem</a>
+          <a class="btn-hero" href="files/starter-guide.pdf">Starter guide (PDF)</a>
+        </div>
+        <p class="hero-meta">Supervised by <a href="https://l2s.centralesupelec.fr/u/yang-sheng/">Sheng Yang</a>, L2S · 2026–2027</p>
+      </div>
+      <figure class="hero-fig widget-host" data-widget="hero" data-args="tape=hero-tape"></figure>
+    </div>
+    <div class="hero-tape" id="hero-tape"></div>
+  </section>
+
+  <main id="main">
+    <div class="wrap">
+
+      <section class="home-sec" aria-labelledby="q">
+        <div class="sec-head"><h2 id="q">The question</h2><p>what the project is about</p></div>
+        <div class="intro-grid">
+          <div>
+            <p>We observe a target series \(y_1, y_2, \dots\) and a set of side series, the <strong>signals</strong>
+              \(x^{(1)}, \dots, x^{(J)}\): weather for air pollution, load and wind forecasts for electricity prices, implied
+              volatility for a stock index. At each time \(t\), before \(y_t\) is revealed, we announce a <em>probability
+              distribution</em> for it, using everything known at that time.</p>
+            <p>A forecaster that uses every signal splits its data into too many cases to learn any of them. So the project asks
+              four questions: <strong>which</strong> signals carry information about the target, and how much; <strong>how
+              many</strong> to keep; in <strong>what order</strong> a context tree should use them; and whether the choice
+              <strong>holds</strong> on data that were not used to make it.</p>
+            <p>The answer developed on these pages fits in one sentence: the code-length gain a signal brings to a universal
+              forecaster estimates its directed information to the target, so the same computation both forecasts and
+              selects.</p>
+          </div>
+          <figure class="quote">
+            <p>Every bit of code length that a forecaster saves over the bookmaker doubles the wealth of a gambler who bets in
+              proportion to the forecast.</p>
+            <footer>After J. L. Kelly, “A new interpretation of information rate”, 1956</footer>
+          </figure>
+        </div>
+      </section>
+
+      <section class="home-sec" aria-labelledby="pages">
+        <div class="sec-head"><h2 id="pages">The pages</h2><p>each one has interactive illustrations and exercises</p></div>
+        <div class="cards">
+          <a class="card" href="problem.html">
+            <svg class="glyph" viewBox="0 0 240 64" aria-hidden="true">
+              <polyline class="g-thin" points="4,46 24,40 44,48 64,34 84,42 104,30 124,38 144,28"/>
+              <polyline class="g-thin" points="4,58 24,54 44,57 64,50 84,55 104,47 124,52 144,46"/>
+              <polyline class="g-main" points="4,24 24,20 44,26 64,14 84,22 104,12 124,18 144,10"/>
+              <line class="g-dash" x1="160" y1="2" x2="160" y2="62"/>
+              <path class="g-area" d="M176 62 C 186 62 190 8 200 8 C 210 8 214 62 224 62 Z"/>
+            </svg>
+            <span class="num">01</span>
+            <h3>The problem</h3>
+            <p>Forecasts as distributions, log-loss as code length, what is known when, and how forecasts are scored.</p>
+            <span class="go">Read →</span>
+          </a>
+          <a class="card" href="ctw.html">
+            <svg class="glyph" viewBox="0 0 240 64" aria-hidden="true">
+              <path class="g-edge" d="M120 8 80 32M120 8l40 24M80 32 60 56M80 32l20 24"/>
+              <circle class="g-node" cx="120" cy="8" r="6"/><circle class="g-node" cx="80" cy="32" r="6"/>
+              <circle class="g-leaf" cx="160" cy="32" r="7"/><circle class="g-leaf" cx="60" cy="56" r="7"/>
+              <circle class="g-leaf" cx="100" cy="56" r="7"/>
+            </svg>
+            <span class="num">02</span>
+            <h3>Context-tree weighting</h3>
+            <p>From the add-one-half rule to a Bayesian mixture over every context tree, computed exactly in linear time.</p>
+            <span class="go">Read →</span>
+          </a>
+          <a class="card" href="di.html">
+            <svg class="glyph" viewBox="0 0 240 64" aria-hidden="true">
+              <rect class="g-bar" x="40" y="10" width="170" height="16" rx="3"/>
+              <rect class="g-bar2" x="40" y="38" width="112" height="16" rx="3"/>
+              <rect class="g-gain" x="152" y="38" width="58" height="16" rx="3"/>
+              <text class="g-txt" x="34" y="22" text-anchor="end">y</text>
+              <text class="g-txt" x="34" y="50" text-anchor="end">y, x</text>
+            </svg>
+            <span class="num">03</span>
+            <h3>Directed information</h3>
+            <p>What a signal brings beyond the target's own past, estimated as the bits it saves CTW; greedy selection.</p>
+            <span class="go">Read →</span>
+          </a>
+          <a class="card" href="experts.html">
+            <svg class="glyph" viewBox="0 0 240 64" aria-hidden="true">
+              <path class="g-thin" d="M10 8 C 90 8 110 32 170 32"/>
+              <path class="g-thin" d="M10 24 C 90 24 110 32 170 32"/>
+              <path class="g-thin" d="M10 40 C 90 40 110 32 170 32"/>
+              <path class="g-thin" d="M10 56 C 90 56 110 32 170 32"/>
+              <line class="g-main" x1="170" y1="32" x2="226" y2="32"/>
+              <circle class="g-leaf" cx="170" cy="32" r="7"/>
+            </svg>
+            <span class="num">04</span>
+            <h3>Mixtures of experts</h3>
+            <p>Combining forecasters with exponential weights, tracking a best expert that changes, and CTW as a mixture.</p>
+            <span class="go">Read →</span>
+          </a>
+          <a class="card" href="data.html">
+            <svg class="glyph" viewBox="0 0 240 64" aria-hidden="true">
+              <rect class="g-cell h" x="40" y="4" width="160" height="12" rx="2"/>
+              <rect class="g-cell" x="40" y="20" width="160" height="10" rx="2"/>
+              <rect class="g-cell" x="40" y="34" width="160" height="10" rx="2"/>
+              <rect class="g-cell" x="40" y="48" width="160" height="10" rx="2"/>
+              <line class="g-sep" x1="80" y1="4" x2="80" y2="58"/><line class="g-sep" x1="120" y1="4" x2="120" y2="58"/>
+              <line class="g-sep" x1="160" y1="4" x2="160" y2="58"/>
+            </svg>
+            <span class="num">05</span>
+            <h3>Data</h3>
+            <p>Synthetic sets whose true answers are known, Beijing PM2.5, day-ahead electricity prices and stock indices.</p>
+            <span class="go">Browse →</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="home-sec" aria-labelledby="start">
+        <div class="sec-head"><h2 id="start">Start here</h2><p>the first weeks, each step with something to show</p></div>
+        <ol class="steps">
+          <li><div><h3>Read, then present one paper each</h3>
+            <p>Read chapters 1 to 4 of the <a href="files/starter-guide.pdf">starter guide</a>. Then each student presents one
+              paper in ten minutes: Willems, Shtarkov and Tjalkens (1995) on CTW, Jiao et al. (2013) on estimating directed
+              information, Kontoyiannis et al. (2022) on Bayesian context trees.</p></div></li>
+          <li><div><h3>Do exercises 1 to 5 of the guide on paper</h3>
+            <p>The XOR exercise and the bias exercise prepare the two traps you will meet on real data: signals that are useful
+              only together, and estimates that are too optimistic when a model is wrong.</p></div></li>
+          <li><div><h3>Code KT and CTW yourselves</h3>
+            <p>Work in the log domain and create nodes on demand (exercise 6). On <a href="data.html#synthetic">tree-source.csv</a>
+              the code length must approach the entropy rate, 0.657 bit per symbol, with the excess that the theorem predicts.
+              The <a href="ctw.html#watch">interactive tree</a> shows what to expect.</p></div></li>
+          <li><div><h3>Estimate directed information on synthetic data</h3>
+            <p>Recover the known value, 0.5 bit per step, on bsc.csv and xor-memory.csv. Then run greedy selection on
+              selection.csv, where useful, redundant, synergistic and useless signals are mixed.</p></div></li>
+          <li><div><h3>First real data: PM2.5</h3>
+            <p>Fix the training and test periods, quantize into terciles on the training period only, measure CTW without
+              signals, then the gain of each signal in bits.</p></div></li>
+        </ol>
+        <p class="after-steps">Then each student takes one question: when to stop adding signals, how to order them (or let each
+          node choose), and how to forget old data. The electricity prices are the common ground, because published results
+          exist to compare with.</p>
+      </section>
+
+      <section class="home-sec" aria-labelledby="docs">
+        <div class="sec-head"><h2 id="docs">Documents</h2><p>for reading offline</p></div>
+        <div class="files">
+          <a class="file-btn" href="files/starter-guide.pdf">
+            <span class="file-kind">PDF</span>
+            <span><b>Starter guide</b><small>22 pages · the problem, log-loss, CTW, directed information, reading list, 6 exercises</small></span>
+          </a>
+        </div>
+      </section>
+
+      <section class="home-sec" aria-labelledby="reading">
+        <div class="sec-head"><h2 id="reading">Reading list</h2><p>in this order, after the guide</p></div>
+        <ol class="reflist">
+          <li><b>Cover and Thomas</b>, <i>Elements of Information Theory</i>, Wiley, 2006: ch. 5 (prefix codes, arithmetic
+            coding) and ch. 13 (universal coding).</li>
+          <li><b>Willems, Shtarkov and Tjalkens</b>, “The context-tree weighting method: basic properties”, <i>IEEE Trans.
+            Inf. Theory</i> 41(3), 1995.</li>
+          <li><b>Massey</b>, “Causality, feedback and directed information”, <i>Proc. ISITA</i>, 1990.</li>
+          <li><b>Jiao, Permuter, Zhao, Kim and Weissman</b>, “Universal estimation of directed information”, <i>IEEE Trans.
+            Inf. Theory</i> 59(10), 2013.</li>
+          <li><b>Kontoyiannis, Mertzanis, Panotopoulou, Papageorgiou and Skoularidou</b>, “Bayesian context trees: modelling
+            and exact inference for discrete time series”, <i>J. R. Stat. Soc. B</i> 84(4), 2022.</li>
+          <li><b>Cesa-Bianchi and Lugosi</b>, <i>Prediction, Learning, and Games</i>, Cambridge University Press, 2006, ch. 2.</li>
+          <li><b>Herbster and Warmuth</b>, “Tracking the best expert”, <i>Machine Learning</i> 32(2), 1998.</li>
+          <li><b>Lago, Marcjasz, De Schutter and Weron</b>, “Forecasting day-ahead electricity prices: a review of
+            state-of-the-art algorithms, best practices and an open-access benchmark”, <i>Applied Energy</i> 293, 2021.</li>
+        </ol>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>CTW project · Mention ICE · CentraleSupélec · 2026–2027</span>
+      <span>Supervisor: <a href="https://l2s.centralesupelec.fr/u/yang-sheng/">Sheng Yang</a>, L2S</span>
+      <span>Visits are counted anonymously, without cookies.</span>
+      <span>© 2026 Sheng Yang</span>
+    </div>
+  </footer>
+</body>
+</html>

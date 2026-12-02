@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Context-tree weighting · CTW project</title>
+  <meta name="description" content="Context-tree weighting explained from the KT estimator up, with a context tree that learns in front of you, and how to put signals in the context.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/widgets.css">
+  <script defer src="assets/mathjax-config.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+  <script defer src="assets/ctw-core.js"></script>
+  <script defer src="assets/tree-view.js"></script>
+  <script defer src="assets/widgets/ctw-tree.js"></script>
+  <script defer src="assets/site.js"></script>
+  <script defer src="https://bit2noisy-telemetry.sheng-yang-e9e.workers.dev/v.js" data-site="ctw"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="index.html">
+        <svg viewBox="0 0 32 32" aria-hidden="true" class="logo">
+          <path class="logo-line" d="M16 7 9.5 16.5M16 7l6.5 9.5M9.5 16.5 6 25.5M9.5 16.5l3.5 9"/>
+          <circle class="logo-node" cx="16" cy="7" r="3"/><circle class="logo-node" cx="9.5" cy="16.5" r="3"/>
+          <circle class="logo-leaf" cx="22.5" cy="16.5" r="3.4"/><circle class="logo-leaf" cx="6" cy="25.5" r="3.4"/>
+          <circle class="logo-leaf" cx="13" cy="25.5" r="3.4"/>
+        </svg>
+        <span>CTW project <small>forecasting with signals</small></span>
+      </a>
+      <nav class="nav" aria-label="Pages">
+        <a href="problem.html">The problem</a>
+        <a href="ctw.html" aria-current="page">CTW</a>
+        <a href="di.html">Directed information</a>
+        <a href="experts.html">Experts</a>
+        <a href="data.html">Data</a>
+      </nav>
+    </div>
+  </header>
+  <header class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">02 · Context-tree weighting</p>
+      <h1>Context-tree weighting</h1>
+      <p class="lede">One counter per context, a Bayesian mixture over every way of choosing the contexts, and all of it computed
+        exactly in linear time. Then what changes when the context is made of signals instead of the target's past.</p>
+      <div class="meta"><span class="chip">starter guide, sec. 2.5 and ch. 3</span><span class="chip">1 illustration · 4 exercises</span></div>
+    </div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol>
+        <li><a href="#kt">One context: the KT rule</a></li>
+        <li><a href="#tree-sources">Tree sources</a></li>
+        <li><a href="#recursion">The CTW recursion</a></li>
+        <li><a href="#bound">What it guarantees</a></li>
+        <li><a href="#watch">Watch CTW learn</a></li>
+        <li><a href="#depth-mixture">A mixture over depths</a></li>
+        <li><a href="#algorithm">Computing it</a></li>
+        <li><a href="#time-to-signals">From time to signals</a></li>
+        <li><a href="#order">The order of the signals</a></li>
+        <li><a href="#forgetting">Forgetting</a></li>
+        <li><a href="#exercises">Exercises</a></li>
+      </ol>
+    </nav>
+
+    <main id="main" class="prose">
+      <h2 id="kt"><span class="n">1</span>One context: the KT rule</h2>
+      <p>Start with the simplest case: \(y_1, y_2, \dots\) i.i.d. over \(M\) symbols with unknown probabilities. With \(n_a\) the
+        number of times symbol \(a\) has occurred among the first \(n\) observations, the Krichevsky–Trofimov (KT) forecast is</p>
+      <div class="math-display">\[ P_{\KT}(y_{n+1} = a \mid y^n) = \frac{n_a + \frac12}{n + \frac M2}, \]</div>
+      <p>the “add one half” rule: \(M\) counters, updated in constant time. It is the Bayesian predictive under the
+        Dirichlet\((\frac12, \dots, \frac12)\) prior, the Jeffreys prior of the multinomial family. Its price for not knowing
+        the probabilities is logarithmic: for \(M = 2\) and every sequence,</p>
+      <div class="math-display">\[ -\log P_{\KT}(y^n) \ \le\ n\, h\!\left(\frac{n_1}{n}\right) + \frac12 \log n + 1, \]</div>
+      <p>where \(h\) is the binary entropy, so \(n\,h(n_1/n)\) is the code length of the best i.i.d. model chosen in
+        hindsight. Each free parameter costs \(\frac12\log n\) bits, which is Rissanen's lower bound for any universal code.</p>
+      <div class="box sp">
+        <p class="box-title">For an engineer</p>
+        <p>KT is a regularized frequency estimator. With a pseudo-count of one half per symbol it never assigns probability
+          zero (which would cost infinitely many bits), and its confidence grows with the number of observations. In a context
+          tree there is one KT estimator per context, that is, one per state of a finite automaton whose states are chosen by
+          the data.</p>
+      </div>
+
+      <h2 id="tree-sources"><span class="n">2</span>Tree sources</h2>
+      <p>At time \(t\), a <strong>context</strong> \(c_t = (c_t^{(1)}, \dots, c_t^{(D)})\) is known before \(y_t\) is revealed,
+        each \(c_t^{(k)}\) in a small alphabet. In the original CTW, \(c_t^{(k)} = y_{t-k}\): the context is the target's own
+        past. A <strong>node</strong> at depth \(d\) is a prefix \(s = (c^{(1)}, \dots, c^{(d)})\); the root is the empty
+        prefix.</p>
+      <div class="stmt">
+        <p class="stmt-head"><span class="kind">Definition</span><span class="name">Tree source</span></p>
+        <p>A <em>tree model</em> \(\mathcal T\) is a set of nodes, its leaves, such that every context has exactly one prefix in
+          \(\mathcal T\): a pruned version of the full tree of depth \(D\). A <em>tree source</em> gives each leaf \(s\) a
+          distribution \(\theta_s\) and draws \(y_t \sim \theta_{s(c_t)}\), where \(s(c_t)\) is the leaf that is a prefix of
+          \(c_t\).</p>
+      </div>
+      <p>The source used in the illustrations reads the last two symbols: after a 1, the next symbol is 1 with probability
+        0.15; after 1 then 0, with probability 0.85; after two 0s, with probability 0.5. Its leaves are \(\{1\}\), \(\{0,1\}\)
+        and \(\{0,0\}\), read from the most recent symbol, and its entropy rate is 0.657 bit per symbol. Over binary contexts
+        of depth \(D\) there are at least \(2^{2^{D-1}}\) tree models: far too many to try one by one, but CTW mixes them
+        all.</p>
+
+      <h2 id="recursion"><span class="n">3</span>The CTW recursion</h2>
+      <p>For each node \(s\), let \(\Pe^s\) be the KT probability of the targets whose context passes through \(s\), computed
+        from the counts of \(s\). The <strong>weighted probability</strong> is defined from the bottom of the tree up:</p>
+      <div class="math-display">\[ \Pw^s = \begin{cases} \beta\,\Pe^s + (1-\beta) \displaystyle\prod_{v} \Pw^{sv}, & \text{depth of } s &lt; D,\\[6pt] \Pe^s, & \text{depth of } s = D, \end{cases} \]</div>
+      <p>where \(sv\) is the child of \(s\) obtained by appending the value \(v\), and \(\beta = \frac12\). A node never visited
+        has \(\Pe^s = \Pw^s = 1\), the probability of the empty sequence.</p>
+      <figure class="fig">
+        <svg viewBox="0 0 640 200" role="img" aria-label="The weighted probability of a node mixes stopping at the node and splitting into its children">
+          <g class="f-node">
+            <text class="f-title" x="130" y="22" text-anchor="middle">stop at s</text>
+            <circle class="f-leaf" cx="130" cy="80" r="20"/>
+            <text class="f-in" x="130" y="85" text-anchor="middle">s</text>
+            <text class="f-lab" x="130" y="136" text-anchor="middle">β · Pe(s)</text>
+            <text class="f-sub" x="130" y="156" text-anchor="middle">one KT estimate,</text>
+            <text class="f-sub" x="130" y="172" text-anchor="middle">all the data of s</text>
+          </g>
+          <text class="f-plus" x="270" y="92" text-anchor="middle">+</text>
+          <g class="f-node">
+            <text class="f-title" x="450" y="22" text-anchor="middle">split s</text>
+            <line class="f-edge" x1="450" y1="56" x2="390" y2="104"/>
+            <line class="f-edge" x1="450" y1="56" x2="510" y2="104"/>
+            <text class="f-sub" x="410" y="78" text-anchor="end">0</text>
+            <text class="f-sub" x="490" y="78">1</text>
+            <circle class="f-inner" cx="450" cy="50" r="14"/>
+            <text class="f-in" x="450" y="55" text-anchor="middle">s</text>
+            <path class="f-sub-tree" d="M390 104 360 150h60z"/>
+            <path class="f-sub-tree" d="M510 104 480 150h60z"/>
+            <text class="f-in" x="390" y="138" text-anchor="middle">s0</text>
+            <text class="f-in" x="510" y="138" text-anchor="middle">s1</text>
+            <text class="f-lab" x="450" y="176" text-anchor="middle">(1 − β) · Pw(s0) · Pw(s1)</text>
+            <text class="f-sub" x="450" y="194" text-anchor="middle">each child decides again, recursively</text>
+          </g>
+        </svg>
+        <figcaption>Each node hedges between two explanations of its data: <b>one distribution for all of it</b>, or <b>one
+          per child</b>, each child hedging in the same way. The posterior weight of each explanation is updated by the data.</figcaption>
+      </figure>
+      <div class="stmt">
+        <p class="stmt-head"><span class="kind">Proposition</span><span class="name">CTW is a Bayesian mixture over trees</span></p>
+        <p>Give each tree model \(\mathcal T\) the prior</p>
+        <div class="math-display">\[ \pi(\mathcal T) = \beta^{\,\#\{\text{leaves above depth } D\}}\,(1-\beta)^{\#\{\text{internal nodes}\}}. \]</div>
+        <p>These priors sum to one, and</p>
+        <div class="math-display">\[ \Pw^{\text{root}} = \sum_{\mathcal T} \pi(\mathcal T) \prod_{s \in \mathcal T} \Pe^s . \]</div>
+        <details class="proof">
+          <summary>Proof</summary>
+          <p>By induction from depth \(D\). At depth \(D\) the only subtree is the leaf itself, with prior 1. At a node \(s\) of
+            depth \(d &lt; D\), a subtree is either the leaf \(\{s\}\), with prior \(\beta\), or a split into the children \(sv\),
+            each carrying its own subtree, with prior \((1-\beta) \prod_v \pi_{sv}(\mathcal T_v)\). Expanding the product of sums
+            in the recursion gives exactly the sum over these subtrees. Setting every \(\Pe = 1\) shows that the priors sum to
+            one.<span class="qed">∎</span></p>
+        </details>
+      </div>
+      <p>The product \(\prod_{s \in \mathcal T} \Pe^s\) is the probability of the data under the tree source \(\mathcal T\),
+        with its leaf parameters integrated out by the KT prior. The root's weighted probability is therefore a Bayesian mixture
+        at two levels: over trees, and over leaf parameters. With \(\beta = \frac12\) the prior of a tree is
+        \(2^{-\Gamma_D(\mathcal T)}\), where \(\Gamma_D(\mathcal T)\) counts its internal nodes and its leaves above depth
+        \(D\): the length of a natural code for the shape of the tree.</p>
+
+      <h2 id="bound"><span class="n">4</span>What it guarantees</h2>
+      <div class="stmt">
+        <p class="stmt-head"><span class="kind">Theorem</span><span class="name">CTW redundancy (Willems, Shtarkov and Tjalkens, 1995)</span></p>
+        <p>For every sequence and every tree model \(\mathcal T\) of depth at most \(D\),</p>
+        <div class="math-display">\[ -\log \Pw^{\text{root}}(y^n) \ \le\ \underbrace{\Gamma_D(\mathcal T)}_{\text{model cost}} + \sum_{s \in \mathcal T} \Big[ \underbrace{n_s \hat H_s}_{\text{data}} + \underbrace{\tfrac{M-1}{2} \log n_s + O(1)}_{\text{parameter cost}} \Big], \]</div>
+        <p>where \(n_s\) is the number of symbols in context \(s\) and \(\hat H_s\) their empirical entropy. For \(M = 2\) the
+          \(O(1)\) is at most 1 bit per leaf.</p>
+      </div>
+      <p>The proof is two lines: keep only the term of \(\mathcal T\) in the mixture, then apply the KT bound in each leaf.
+        This is the reason to use CTW: <span class="key">it does as well as the best tree source chosen in hindsight</span>, up
+        to the description length of that tree and \(\frac12 \log n_s\) bits per leaf parameter, with no tuning of depth or
+        structure. The bound holds for every sequence: no probabilistic assumption is needed.</p>
+
+      <h2 id="watch"><span class="n">5</span>Watch CTW learn</h2>
+      <p>The tree below is the full context tree of depth \(D\). Each node is filled in proportion to the posterior
+        probability that it is a <em>leaf</em> of the true model, and each edge is drawn in proportion to the probability that
+        the tree splits there. The table under the tree is the forecast of the next symbol, explained in the next section.</p>
+      <div class="widget" data-widget="ctw-tree" data-args="mode=own D=3"></div>
+      <p class="widget-cap"><b>Things to try.</b> Press <b>Play</b> with the target's own past at \(D = 3\): the fills settle on
+        the rings, the true leaves, and the code length per symbol approaches the entropy rate, with an excess that stays
+        below the theorem's bound. Then set \(D = 1\): the true tree needs depth 2, so CTW cannot reach the entropy rate. With
+        <b>three signals</b>, compare the order \(x_1 \to x_2 \to x_3\) with \(x_3 \to x_1 \to x_2\): with the useless
+        \(x_3\) at the root, the tree must learn the same thing twice, once in each branch. Finally, type a periodic
+        sequence and watch the cost per symbol fall towards zero.</p>
+
+      <h2 id="depth-mixture"><span class="n">6</span>A mixture over depths</h2>
+      <p>The forecast of a symbol \(a\) is the ratio \(\Pw^{\text{root}}(y^{t-1}a) / \Pw^{\text{root}}(y^{t-1})\). The recursion
+        gives it a telling form.</p>
+      <div class="stmt">
+        <p class="stmt-head"><span class="kind">Proposition</span><span class="name">The CTW forecast</span></p>
+        <p>Let \(s_0, \dots, s_D\) be the path of the current context and, with the current counts,
+          \(b_d = \beta\,\Pe^{s_d} / \Pw^{s_d}\) for \(d &lt; D\) and \(b_D = 1\). Then</p>
+        <div class="math-display">\[ Q(y_t = a \mid \text{past}) = \sum_{d=0}^{D} w_d\, P_{\KT}(a \mid s_d), \qquad w_d = b_d \prod_{k&lt;d} (1 - b_k). \]</div>
+        <details class="proof">
+          <summary>Proof</summary>
+          <p>At a node \(s\) whose child on the path is \(s'\), let \(\Pi'\) be the product of the \(\Pw\) of the other
+            children, which the new symbol does not change. Before and after the symbol \(a\),</p>
+          <div class="math-display">\[ \begin{aligned} \Pw^s &amp;= \beta\Pe^s + (1-\beta)\Pw^{s'}\Pi', \\ \Pw^s(a) &amp;= \beta\Pe^s P_{\KT}(a \mid s) + (1-\beta)\Pw^{s'}(a)\Pi'. \end{aligned} \]</div>
+          <p>Dividing,</p>
+          <div class="math-display">\[ \frac{\Pw^s(a)}{\Pw^s} = b_s\, P_{\KT}(a \mid s) + (1 - b_s)\, \frac{\Pw^{s'}(a)}{\Pw^{s'}}, \qquad b_s = \frac{\beta\Pe^s}{\Pw^s}. \]</div>
+          <p>Unrolling from the root down to depth \(D\) gives the formula.<span class="qed">∎</span></p>
+        </details>
+      </div>
+      <p>The number \(b_d\) is the posterior probability, given the past, that the tree <em>stops</em> at \(s_d\) given that
+        it reaches it. The CTW forecast is therefore a mixture of the KT forecasts of the nodes on the path, from the coarse
+        root (much data, little detail) to the deepest node (little data, much detail), weighted by the evidence that each
+        level of detail is justified. In the illustration, the column \(w_d\) shows these weights for the next context: early
+        on most of the weight is at the root, and it moves down as the data accumulate. The same formula with Student
+        forecasts in place of KT is that of Bayesian context trees for real-valued series (Kontoyiannis et al., 2022).</p>
+
+      <h2 id="algorithm"><span class="n">7</span>Computing it</h2>
+      <p>When \(y_t\) arrives with context \(c_t\), only the \(D+1\) nodes on its path change. Each updates its counts, and the
+        weighted probabilities are recomputed from depth \(D\) up to the root, using the fact that the other children have not
+        changed. Work in the log domain: \(\Pw\) underflows after a few hundred symbols. Create nodes when they are first
+        visited, so the memory is at most \(n(D+1)\) nodes.</p>
+      <div class="algo">
+        <p class="algo-head">Algorithm 1 · One CTW step. Each node stores its counts, \(\log\Pe\), \(\log\Pw\), and \(\log\Pi\), the log of the product of its children's \(\Pw\).</p>
+        <ol>
+          <li><span class="kw">input:</span> the context \(c_t\) and the observed symbol \(a\)</li>
+          <li>\(s_0, \dots, s_D \gets\) the nodes on the path of \(c_t\), created with zero counts if new</li>
+          <li><span class="kw">for</span> \(d = D, D-1, \dots, 0\):</li>
+          <li class="in">\(\log\Pe^{s_d} \gets \log\Pe^{s_d} + \log\dfrac{n_a^{s_d} + 1/2}{n^{s_d} + M/2}\), then \(n_a^{s_d} \gets n_a^{s_d} + 1\)</li>
+          <li class="in"><span class="kw">if</span> \(d = D\): \(\log\Pw^{s_d} \gets \log\Pe^{s_d}\)</li>
+          <li class="in"><span class="kw">else:</span> \(\log\Pi^{s_d} \gets \log\Pi^{s_d} - [\log\Pw^{s_{d+1}}]_{\text{old}} + [\log\Pw^{s_{d+1}}]_{\text{new}}\)</li>
+          <li class="in2">\(\log\Pw^{s_d} \gets \operatorname{logaddexp}\big(\log\beta + \log\Pe^{s_d},\)
+            \(\log(1-\beta) + \log\Pi^{s_d}\big)\)</li>
+          <li><span class="kw">output:</span> the code length of \(a\), \([\log\Pw^{s_0}]_{\text{old}} - [\log\Pw^{s_0}]_{\text{new}}\) bits</li>
+        </ol>
+      </div>
+      <p>To forecast without updating, use the mixture over depths of section 6: it reads the counts and the \(b_d\) along the
+        path, and costs one pass down the tree.</p>
+
+      <h2 id="time-to-signals"><span class="n">8</span>From time to signals</h2>
+      <p>CTW does not care what the context symbols are, as long as they are known before \(y_t\). In the project,
+        \(c_t^{(k)}\) is the quantized value of a selected signal, for example “the change in tomorrow's load forecast is in
+        its upper tercile”. The algorithm and its guarantee are unchanged, but one thing is lost on the way.</p>
+      <p>In the original CTW, <strong>the depth is a lag</strong>: \(c_t^{(k)} = y_{t-k}\). The order of the symbols is
+        natural (the most recent first), and the models in the mixture are variable-order Markov chains. With signals,
+        <strong>the depth is only a rank</strong> in a list of context symbols. Time does not disappear: it moves into the
+        definition of the symbols. Each symbol is a pair (signal, lag), such as \(c^{(k)} = q\big(x^{(j)}_{t-\tau}\big)\) for a
+        quantizer \(q\). The same signal at two lags counts as two symbols, and the target's own past \(y_{t-1}\) is one
+        symbol among the others.</p>
+      <ul>
+        <li><strong>Kept:</strong> the algorithm and the redundancy bound. The bound is deterministic: it holds for any sequence
+          of contexts, as long as each is known before its target.</li>
+        <li><strong>Lost:</strong> the natural order. Choosing the order becomes part of the modelling, which is what greedy
+          selection (<a href="di.html#greedy">next page</a>) or a per-node choice of signal (below) are for.</li>
+        <li><strong>Changed:</strong> what the gain measures. The code-length gain is no longer the full directed information
+          rate, but the information carried by the symbols that were kept: a lower bound.</li>
+      </ul>
+
+      <h2 id="order"><span class="n">9</span>The order of the signals</h2>
+      <p>How the signals are arranged in the context changes which models the mixture contains, and what they cost.</p>
+      <ul>
+        <li><strong>Joint alphabet.</strong> One can use, at depth \(k\), the pair \((y_{t-k}, x_{t-k})\). No tree in the
+          mixture then uses the past of \(y\) without also splitting on \(x\): a useless signal costs many bits, and a weak but
+          real signal can look worthless.</li>
+        <li><strong>Target first.</strong> Putting the target's past first, \((y_{t-1}, \dots, y_{t-D}, x_{t}, \dots)\), makes
+          the model class <em>nested</em>: it contains every tree that uses only the target, and a useless signal costs only
+          the model cost of not splitting on it.</li>
+        <li><strong>An ordered list of signals.</strong> More generally, the context is a list of symbols chosen and ordered by
+          <a href="di.html#greedy">greedy selection</a>, the strongest at the root.</li>
+      </ul>
+      <p><strong>What a useless signal costs.</strong> Adding a signal at depth \(D+1\) turns each former leaf \(u\) of depth
+        \(D\) from \(\Pw^u = \Pe^u\) into \(\frac12\Pe^u + \frac12\prod_v \Pw^{uv}\). If the new signal is useless, the second
+        term is small and \(\Pw^u \approx \frac12 \Pe^u\): one bit per former deepest node that the mixture actually uses.</p>
+      <div class="box caution">
+        <p class="box-title">The order of the signals matters</p>
+        <p>A signal placed at depth \(k\) can only be used in branches that have already split on the \(k-1\) signals above
+          it. If those are useless in that branch, using the deep signal costs their model cost and scatters the data across
+          their values. With a few thousand observations, an informative signal placed too deep can be ignored entirely. Try
+          it in the <a href="#watch">illustration</a> with the order \(x_3 \to x_1 \to x_2\).</p>
+      </div>
+      <p><strong>Letting each node choose its signal.</strong> Instead of fixing the order, each node can mix over the signal it
+        splits on. A node is then a <em>set</em> \(S\) of pairs (signal \(j\), value \(v\)), and</p>
+      <div class="math-display">\[ \Pw(S) = \beta\,\Pe(S) + (1-\beta)\, \frac{1}{J - |S|} \sum_{j \notin S}\ \prod_{v} \Pw\big(S \cup \{(j, v)\}\big). \]</div>
+      <p>The root's \(\Pw\) is then the Bayesian mixture over all decision trees of depth at most \(D\) in which each node
+        chooses its signal: different branches can split on different signals, and the order is learned (Willems, Shtarkov and
+        Tjalkens, 1996). Because a node is a set, “\(j\) then \(k\)” and “\(k\) then \(j\)” reach the same node, and an update
+        touches \(\sum_{k \le D}\binom{J}{k}\) nodes: 697 for \(J = 16\) and \(D = 3\). At a node, the posterior probability of
+        splitting on signal \(j\) tells which signal the model attends to in that context.</p>
+
+      <h2 id="forgetting"><span class="n">10</span>Forgetting</h2>
+      <p>KT counts give a ten-year-old observation the same weight as yesterday's: CTW assumes a stationary source. Financial
+        and energy data are not stationary. Remedies, from the simplest to the most principled: discount the counts at every
+        step; mix at the root trees started at different times (context tree switching, partition tree weighting); or put the
+        CTW forecaster in a <a href="experts.html#fixed-share">fixed-share mixture</a>. This is an open question of the
+        project.</p>
+
+      <h2 id="exercises"><span class="n">11</span>Exercises</h2>
+      <ol class="exercises">
+        <li><p>Prove the proposition of section 3 for a context alphabet of size 3 at depth 1, by writing out all the trees and
+          their priors.</p></li>
+        <li><p>Using Stirling's formula, show that the regret of the KT estimator against the best i.i.d. distribution is
+          \(\frac12\log n + O(1)\) for \(M = 2\), and that Laplace's rule (add one) has regret \(\log(n+1)\) on the all-zeros
+          sequence.</p></li>
+        <li><p>Implement KT and CTW in the log domain, with nodes created on demand. On
+          <a href="data.html#synthetic">tree-source.csv</a>, check that the code length per symbol tends to 0.657 bit, with an
+          excess consistent with the theorem, and compare with the illustration (same source, other random draws).</p></li>
+        <li><p>In the illustration with three signals, count the leaves and the model cost \(\Gamma_D\) of the true tree in the
+          orders \(x_1 \to x_2 \to x_3\) and \(x_3 \to x_1 \to x_2\). Predict from the theorem how much faster the excess grows
+          in the second order, and check it.</p></li>
+      </ol>
+
+      <div class="box reading">
+        <p class="box-title">To read</p>
+        <ul>
+          <li>Willems, Shtarkov and Tjalkens, “The context-tree weighting method: basic properties”, <i>IEEE Trans. Inf.
+            Theory</i> 41(3), 1995. The founding paper: the algorithm, the proof of the bound (Theorem 2), the model cost.</li>
+          <li>Cover and Thomas, <i>Elements of Information Theory</i>, ch. 13: universal coding, to place CTW among universal
+            codes.</li>
+          <li>Krichevsky and Trofimov, “The performance of universal encoding”, <i>IEEE Trans. Inf. Theory</i> 27(2), 1981.</li>
+          <li>Further: Willems, Shtarkov and Tjalkens, “Context weighting for general finite-context sources”, <i>IEEE Trans.
+            Inf. Theory</i> 42(5), 1996; Begleiter, El-Yaniv and Yona, “On prediction using variable order Markov models”,
+            <i>JAIR</i> 22, 2004.</li>
+        </ul>
+      </div>
+
+      <nav class="pager" aria-label="Pages">
+        <a href="problem.html"><span class="dir">← Previous</span><span class="ttl">The problem</span></a>
+        <a class="next" href="di.html"><span class="dir">Next →</span><span class="ttl">Directed information</span></a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>CTW project · Mention ICE · CentraleSupélec · 2026–2027</span>
+      <span>Supervisor: <a href="https://l2s.centralesupelec.fr/u/yang-sheng/">Sheng Yang</a>, L2S</span>
+      <span>Visits are counted anonymously, without cookies.</span>
+      <span>© 2026 Sheng Yang</span>
+    </div>
+  </footer>
+</body>
+</html>
