@@ -505,6 +505,10 @@ svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
   .layout { grid-template-columns: minmax(0, var(--measure)); }
   .toc { display: none; }
 }
+@media (max-width: 900px) {
+  .brand small { display: none; }
+  .nav a { padding: 0.4rem 0.5rem; }
+}
 @media (max-width: 860px) {
   .hero-in, .intro-grid { grid-template-columns: minmax(0, 1fr); }
   .hero-fig { max-width: 34rem; }
@@ -512,7 +516,8 @@ svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
 @media (max-width: 640px) {
   body { font-size: 1rem; }
   .topbar-in { flex-direction: column; align-items: stretch; gap: 0.2rem; padding-block: 0.5rem 0.4rem; }
-  .nav { margin-inline: -0.4rem; }
+  /* the links scroll sideways on a phone: fade the right edge so the hidden ones are noticed */
+  .nav { margin-inline: -0.4rem; padding-right: 2rem; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
   .brand small { display: none; }
   .pager { grid-template-columns: minmax(0, 1fr); }
   .pager .next { grid-column: 1; }

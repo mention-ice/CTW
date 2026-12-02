@@ -17,6 +17,7 @@
   <script defer src="assets/tree-view.js"></script>
   <script defer src="assets/widgets/di-estimate.js"></script>
   <script defer src="assets/widgets/di-greedy.js"></script>
+  <script defer src="assets/widgets/di-flow.js"></script>
   <script defer src="assets/site.js"></script>
   <script defer src="https://bit2noisy-telemetry.sheng-yang-e9e.workers.dev/v.js" data-site="ctw"></script>
 </head>
@@ -49,7 +50,7 @@
       <p class="lede">Which signals help, by how much, and in what order should a context tree use them? Directed information
         answers the first two questions with a quantity that has a coding meaning. Its universal estimator is the code-length
         gain of a CTW, which answers the third.</p>
-      <div class="meta"><span class="chip">starter guide, ch. 4</span><span class="chip">2 illustrations · 5 exercises</span></div>
+      <div class="meta"><span class="chip">starter guide, ch. 4</span><span class="chip">3 illustrations · 6 exercises</span></div>
     </div>
   </header>
 
@@ -86,6 +87,37 @@
         (<a href="problem.html#timing">\(x_t\) is known when \(y_t\) is forecast</a>), this is the right quantity for
         forecasting. If \(X_t\) were only observed at the same time as \(Y_t\), the relevant quantity would be the delayed
         version \(\sum_t I(X^{t-1}; Y_t \mid Y^{t-1})\).</p>
+      <p id="mutual-information"><strong>Relation to mutual information.</strong> The chain rule writes the mutual information
+        with the same terms, except that each \(Y_t\) is paired with the <em>whole</em> signal sequence, future included:</p>
+      <div class="math-display">\[ \begin{aligned} I(X^n; Y^n) &= \sum_{t=1}^{n} I\big(X^n;\, Y_t \,\big|\, Y^{t-1}\big) \\
+        &\ge \sum_{t=1}^{n} I\big(X^t;\, Y_t \,\big|\, Y^{t-1}\big) = \DI{X^n}{Y^n}. \end{aligned} \]</div>
+      <p>The difference is exactly the information that flows the other way, from the target's past to the signal. This is the
+        conservation law of Massey and Massey (2005):</p>
+      <div class="math-display">\[ I(X^n; Y^n) = \DI{X^n}{Y^n} + \DI{(0, Y^{n-1})}{X^n}, \]</div>
+      <p>where the second term is the directed information from the target, delayed by one step, to the signal:</p>
+      <div class="math-display">\[ \DI{(0, Y^{n-1})}{X^n} = \sum_{t=1}^{n} I\big(Y^{t-1};\, X_t \,\big|\, X^{t-1}\big). \]</div>
+      <p>It follows from splitting the joint law into its two causal parts,
+        \(P(x^n, y^n) = P(y^n \| x^n)\, P(x^n \| y^{n-1})\) (exercise 1). The figure draws them on the variables in the order
+        they occur, \(X_1, Y_1, X_2, Y_2, \dots\): an arrow points to a variable from each earlier variable of the other
+        sequence on which it depends.</p>
+      <div class="widget" data-widget="di-flow"></div>
+      <p class="widget-cap">Above, the factor \(P(y^n \| x^n)\): each \(Y_t\) draws on \(X^t\), and what these arrows carry
+        beyond the target's own past is the term \(I(X^t; Y_t \mid Y^{t-1})\) of the directed information. Below, the factor
+        \(P(x^n \| y^{n-1})\): each \(X_t\) draws on \(Y^{t-1}\), and what these arrows carry beyond the signal's own past is
+        the feedback term \(I(Y^{t-1}; X_t \mid X^{t-1})\). The two sums make up \(I(X^n; Y^n)\). Tap a variable to see its
+        term, and choose a case to see the first two consequences below.</p>
+      <p>Three consequences:</p>
+      <ul>
+        <li><strong>Without feedback, they are equal.</strong> If the signal does not depend on the target's past,
+          \(P(x_t \mid x^{t-1}, y^{t-1}) = P(x_t \mid x^{t-1})\), the second term is zero. For a single step, or for
+          independent pairs \((X_t, Y_t)\), the directed information per step is just \(I(X; Y)\).</li>
+        <li><strong>Mutual information cannot tell the direction.</strong> A signal that only repeats the target's past,
+          \(x_t = y_{t-1}\), shares \(H(Y^{n-1})\) bits of mutual information with the target, but its directed information
+          is zero: everything it knows, the forecaster already has.</li>
+        <li><strong>Sequences, not pairs of samples.</strong> The mutual information of the sequences is not the sum of the
+          \(I(X_t; Y_t)\). In <a href="data.html#synthetic">xor-memory.csv</a>, \(I(X_t; Y_t) = 0\) at every step, while the
+          directed information, equal here to the mutual information since there is no feedback, is 0.5 bit per step.</li>
+      </ul>
       <div class="box sp">
         <p class="box-title">For an engineer</p>
         <p>In a channel with feedback, the input \(X_t\) may depend on past outputs, and \(I(X^n; Y^n)\) overstates what is
@@ -221,6 +253,10 @@
 
       <h2 id="exercises"><span class="n">10</span>Exercises</h2>
       <ol class="exercises">
+        <li><p>Prove the conservation law of section 1 from the factorization
+          \(P(x^n, y^n) = P(y^n \| x^n)\, P(x^n \| y^{n-1})\), with \(P(x^n \| y^{n-1}) = \prod_t P(x_t \mid x^{t-1}, y^{t-1})\).
+          Deduce that \(\DI{X^n}{Y^n} \le I(X^n; Y^n)\), with equality if and only if the signal does not depend on the
+          target's past. Compute both sides when \(x_t = y_{t-1}\).</p></li>
         <li><p>Let \(X_1, X_2\) be independent fair bits and \(Y = X_1 \oplus X_2\). Compute every quantity used by Algorithm 2
           and show that it selects nothing. What does the version with pairs do? And the CTW in which each node chooses its
           signal?</p></li>
@@ -241,7 +277,8 @@
           <li>Massey, “Causality, feedback and directed information”, <i>Proc. ISITA</i>, 1990: the definition, in four pages.</li>
           <li>Jiao, Permuter, Zhao, Kim and Weissman, “Universal estimation of directed information”, <i>IEEE Trans. Inf.
             Theory</i> 59(10), 2013: the estimators \(\hat I_1\) to \(\hat I_4\) with CTW, their consistency and rates.</li>
-          <li>Further: Kramer, <i>Directed information for channels with feedback</i>, PhD thesis, ETH Zurich, 1998; Permuter,
+          <li>Further: Massey and Massey, “Conservation of mutual and directed information”, <i>Proc. ISIT</i>, 2005; Kramer,
+            <i>Directed information for channels with feedback</i>, PhD thesis, ETH Zurich, 1998; Permuter,
             Kim and Weissman, “Interpretations of directed information in portfolio theory, data compression, and hypothesis
             testing”, <i>IEEE Trans. Inf. Theory</i> 57(6), 2011; Kontoyiannis and Skoularidou, “Estimating the directed
             information and testing for causality”, <i>IEEE Trans. Inf. Theory</i> 62(11), 2016; Quinn, Kiyavash and Coleman,
