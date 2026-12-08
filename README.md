@@ -15,7 +15,10 @@ Published at **https://mention-ice.github.io/CTW/**.
 | `di.html` | directed information, its CTW estimate, the 5-bit threshold, greedy selection |
 | `experts.html` | mixtures of experts: Bayesian mixture, exponential weights, fixed share, CTW as a mixture |
 | `data.html` | the datasets and their conventions |
+| `code.html` | the reference code of steps 3 and 4: its listings, and the output of its checks |
 | `assets/` | `style.css` and `widgets.css` (colours are tokens at the top of `style.css`, with a dark theme), `ctw-core.js` (CTW, sources, aggregation, charts), `tree-view.js` (the tree drawing), `site.js` (starts the illustrations), `widgets/` (one file per illustration), `mathjax-config.js` (TeX macros) |
+| `code/` | reference code in plain Python 3, no packages: `ctw.py` (KT and CTW), `di.py` (estimate of directed information, greedy selection), `check_synthetic.py` (checks against `truth.json`) |
+| `tools/embed_code.py` | refreshes the listings and the output shown on `code.html` |
 | `data/synthetic/` | seven synthetic datasets with exact answers (`generate.py`, `truth.json`) |
 | `data/pm25/` | Beijing PM2.5, 2010 to 2014 (CC BY 4.0, see its README) |
 | `data/electricity/` | `download.py` for the five markets of the Lago et al. (2021) benchmark (not stored here) |
@@ -28,6 +31,9 @@ There is no build step: the pages are plain HTML. Mathematics is written in TeX 
 (display) and rendered by MathJax 3 from a CDN; shared macros (`\KL`, `\DI`, `\DIc`, `\Pe`, `\Pw`, `\KT`, `\E`, ...) are
 in `assets/mathjax-config.js`. An illustration is a `<div class="widget" data-widget="name" data-args="key=value">`, and its
 script is `assets/widgets/name.js`, listed in the page's `<head>`.
+
+`code.html` shows copies of the files in `code/`, highlighted, and the output of `check_synthetic.py`. After changing
+the code, refresh them with `python3 tools/embed_code.py`.
 
 To preview locally, open `index.html` in a browser (the formulas need an internet connection for MathJax), or serve
 the folder:

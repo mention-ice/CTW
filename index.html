@@ -38,6 +38,7 @@
         <a href="di.html">Directed information</a>
         <a href="experts.html">Experts</a>
         <a href="data.html">Data</a>
+        <a href="code.html">Code</a>
       </nav>
     </div>
   </header>
@@ -88,7 +89,7 @@
       </section>
 
       <section class="home-sec" aria-labelledby="pages">
-        <div class="sec-head"><h2 id="pages">The pages</h2><p>each one has interactive illustrations and exercises</p></div>
+        <div class="sec-head"><h2 id="pages">The pages</h2><p>four topics with illustrations and exercises, then the data and the code</p></div>
         <div class="cards">
           <a class="card" href="problem.html">
             <svg class="glyph" viewBox="0 0 240 64" aria-hidden="true">
@@ -156,6 +157,19 @@
             <p>Synthetic sets whose true answers are known, Beijing PM2.5, day-ahead electricity prices and stock indices.</p>
             <span class="go">Browse →</span>
           </a>
+          <a class="card" href="code.html">
+            <svg class="glyph" viewBox="0 0 240 64" aria-hidden="true">
+              <rect class="g-gain" x="40" y="4" width="26" height="8" rx="3"/><rect class="g-bar" x="70" y="4" width="84" height="8" rx="3"/>
+              <rect class="g-bar" x="58" y="16" width="122" height="8" rx="3"/>
+              <rect class="g-gain" x="58" y="28" width="26" height="8" rx="3"/><rect class="g-bar" x="88" y="28" width="80" height="8" rx="3"/>
+              <rect class="g-bar" x="76" y="40" width="104" height="8" rx="3"/>
+              <rect class="g-gain" x="58" y="52" width="44" height="8" rx="3"/><rect class="g-bar" x="106" y="52" width="52" height="8" rx="3"/>
+            </svg>
+            <span class="num">06</span>
+            <h3>Reference code</h3>
+            <p>KT, CTW, the estimate of directed information and greedy selection in plain Python, checked on the synthetic data.</p>
+            <span class="go">Read →</span>
+          </a>
         </div>
       </section>
 
@@ -172,10 +186,13 @@
           <li><div><h3>Code KT and CTW yourselves</h3>
             <p>Work in the log domain and create nodes on demand (exercise 6). On <a href="data.html#synthetic">tree-source.csv</a>
               the code length must approach the entropy rate, 0.657 bit per symbol, with the excess that the theorem predicts.
-              The <a href="ctw.html#watch">interactive tree</a> shows what to expect.</p></div></li>
+              The <a href="ctw.html#watch">interactive tree</a> shows what to expect. Then compare with the
+              <a href="code.html#ctw-py">reference code</a>, which gives the same code lengths.</p></div></li>
           <li><div><h3>Estimate directed information on synthetic data</h3>
             <p>Recover the known value, 0.5 bit per step, on bsc.csv and xor-memory.csv. Then run greedy selection on
-              selection.csv, where useful, redundant, synergistic and useless signals are mixed.</p></div></li>
+              selection.csv, where useful, redundant, synergistic and useless signals are mixed. The
+              <a href="code.html#di-py">reference code</a> does both, with a script that checks the results against
+              truth.json.</p></div></li>
           <li><div><h3>First real data: PM2.5</h3>
             <p>Fix the training and test periods, quantize into terciles on the training period only, measure CTW without
               signals, then the gain of each signal in bits.</p></div></li>
